@@ -62,6 +62,10 @@ reason from the product, not habit. A recorded brief in `docs/design.md` wins.
   rings, and untabulated numerals in data tables; style them from the tokens.
 - **Motion:** the same entrance animation on every section; one authored
   moment beats scattered effects.
+- **Automated tell check:** run
+  `python3 .agents/skills/ux-quality/check_tells.py <tokens.json> [--strict]`
+  against `known-tells.json` to flag default AI colours and first-choice fonts
+  unless recorded in `allow_tells`.
 
 ## Every screen has every state
 

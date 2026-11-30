@@ -42,6 +42,11 @@ verification, prints a `make next` reminder, and fails at public launch).
   refactors, speculative abstractions, and broad formatting churn. Aim for
   about 100 changed lines, split before 1000, and never mix a refactor with a
   behavior change.
+- **Parallel-agent hygiene:** keep files small enough that parallel branches
+  rarely collide (around 400 lines is a good point to split), and centralize
+  environment reads and AI model IDs in config modules.
+- **Demo path:** when `VISION.md` defines an end-to-end demo path, protect it
+  first.
 - Refactor under proof: verify before and after, one ownership boundary at a
   time, every intermediate state buildable.
 - Preserve public contracts unless the issue and ADR explicitly change them.

@@ -28,6 +28,8 @@ one.
 python3 .agents/skills/design-tokens/contrast.py reference/design/tokens.json
 # original mode
 python3 .agents/skills/design-tokens/contrast.py docs/design/tokens.json
+# original mode: fonts and colours that generators pick by default (warns only)
+python3 .agents/skills/ux-quality/check_tells.py docs/design/tokens.json
 ```
 
 ## The rules
@@ -42,8 +44,8 @@ What you never take:
   (Lucide, Phosphor, Heroicons, Tabler, all MIT or similar) and make or
   commission your own illustrations. Do not trace theirs.
 - **Licensed fonts.** If the reference product uses a paid or proprietary
-  font, pick an open one with the same job: Inter, Geist, IBM Plex, Manrope,
-  Source Serif.
+  font, pick an open one with the same job, for example IBM Plex, Manrope,
+  Source Sans 3 or Source Serif.
 - **Their copy.** Every label and empty state gets written fresh.
 - **Their brand colour.** Record it as a role (`accent`), use a neutral
   placeholder now, and brand-sweep gives you your own. A signature colour

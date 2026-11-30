@@ -78,7 +78,7 @@ measure = true
 [capabilities]
 # First-party skills written in this repository (`make new KIND=skill` adds
 # them here). Third-party skills instead need [[skills]] provenance below.
-local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment-lab", "pitch-from-evidence", "technical-recon", "plan-and-build", "systematic-debugging", "review-practice", "web-quality", "platform-reach"]
+local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment-lab", "pitch-from-evidence", "technical-recon", "plan-and-build", "systematic-debugging", "review-practice", "web-quality", "platform-reach", "meeting-intake"]
 
 # [checks.<name>]  A project may downgrade one blocking check it disagrees with; it still runs.
 # severity = "advisory"  (the only value) and reason = "..." (required). Deleting the entry restores blocking.
@@ -248,7 +248,7 @@ package = "Jakeschincariol/replica-skill@design-tokens"
 pack = "product"
 source = "https://github.com/Jakeschincariol/replica-skill"
 revision = "77c9436fb3d18c3d58169efb8caf4fe906b0dc51"
-content_digest = "sha256:56feca9644180e06f9913cf927d1db2f446a4e180aba33e55b7f552e28285f72"
+content_digest = "sha256:c0bb7cf6dc478e6e3659e0bc6c8f55963b82a34307e4fa218762311d6c13a876"
 purpose = "Adapted from upstream replica-design: measure a reference interface into design tokens and component specs, gated by the WCAG contrast checker (contrast.py, tokens.json); original-product mode builds tokens from the confirmed design brief without a reference"
 reviewed_on = "2026-10-12"
 permissions = "project-local"
