@@ -33,7 +33,22 @@ Native issue dependencies and sub-issues set what waits for what.
 
 ## Boundaries
 
-- Only people change `.octopush/`. OctoPush never merges an agent's change to it.
-- Changes under `.agents/` and `.claude/` need a person's approval before they merge.
+- Only people change `.octopush/` and `.github/` at the repository root. OctoPush stops an
+  agent's change to either and never merges it.
+- A person approves each change in the table below before it merges.
 - `make done` stays the completion gate; a profile cannot weaken `AGENTS.md`.
 - To wait for a GitHub Actions workflow before merging, name it under *Tasks* in the panel.
+
+## What needs a person's approval
+
+File and folder names count at any depth.
+
+| The change | What counts |
+|---|---|
+| Touches agent instructions or settings | `.agents/`, `.claude/`, `.codex/`, `.opencode/`, `opencode.json`, `opencode.jsonc`, `.mcp.json`, `AGENTS.md`, `CLAUDE.md` |
+| Touches build or deployment files | `Makefile`, `Dockerfile`, `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `wrangler.toml`, `wrangler.json`, `wrangler.jsonc`, anything in `infra/` |
+| Touches sign-in, secrets or data | a file or folder named `auth`, `secret` or `secrets`; names starting with `.env`; anything in `migration/` or `migrations/`; `*.sql` |
+| Is declared risky | the issue's `octopush` block says `risk: high` |
+| Comes from an agent connected over MCP | every change, whatever it touches |
+
+OctoPush's own rules decide; its current version may guard more than this list.
