@@ -43,7 +43,7 @@ itself and this table cannot drift. Edit the line in the document, not here.
 | [`kit-update.md`](./kit-update.md) | The kit lock, make kit-update, and the golden-path test | A kit fix must reach projects, or a project updates from the template. |
 | [`local-ci.md`](./local-ci.md) | Local execution of the workflow jobs: groups, skips, digests, the push protocol, and what a local pass does not prove | The next step is a push, Actions is metered or blocked, or a workflow job must be reproduced locally. |
 | [`operations.md`](./operations.md) | Failure loop and error ledger rules | A bug, outage, flaky test, or operational failure occurs. |
-| [`orchestration.md`](./orchestration.md) | How Conductor hands issues to agents here: profiles, skills, labels and merge rules | Several agents work on this repository at once, or a task got the wrong instructions. |
+| [`orchestration.md`](./orchestration.md) | How OctoPush hands issues to agents here: profiles, skills, labels and merge rules | Several agents work on this repository at once, or a task got the wrong instructions. |
 | [`production.md`](./production.md) | Production evidence and release boundary | A real project is being prepared for deployment or release. |
 | [`self-healing.md`](./self-healing.md) | When a check may block, lifecycle hooks, failure output, ceremony by risk, and the gardener | A check fails, a gate blocks, or the kit itself changes. |
 | [`verification.md`](./verification.md) | Evidence, quality loop | Substantial work before implementation; review or quality claim. |
