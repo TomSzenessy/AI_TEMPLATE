@@ -216,9 +216,10 @@ class SurfaceInterpreterTests(Scratch):
             shutil.copy(ROOT / "Makefile", project / "Makefile")
             (project / ".venv" / "bin").mkdir(parents=True)
             (project / ".venv" / "bin" / "python").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            # A second makefile instead of --eval: Apple ships GNU make 3.81, which lacks that option.
+            (project / "show-python.mk").write_text("show-python: ; @echo $(REPOCTL_SURFACE_PYTHON)\n", encoding="utf-8")
             done = subprocess.run(
-                ["make", "--no-print-directory", "-f", "Makefile",
-                 "--eval", "show-python: ; @echo $(REPOCTL_SURFACE_PYTHON)", "show-python"],
+                ["make", "--no-print-directory", "-f", "Makefile", "-f", "show-python.mk", "show-python"],
                 cwd=project, capture_output=True, text=True, timeout=30,
                 env={key: value for key, value in os.environ.items() if key != "REPOCTL_SURFACE_PYTHON"},
             )
