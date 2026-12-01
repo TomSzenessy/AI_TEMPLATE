@@ -50,6 +50,22 @@ On a rebase conflict keep both sides' intent and rerun the tests; never
 resolve by dropping the other side. Shared documents change on the default
 branch; merge it into long-lived variant branches regularly.
 
+## A fresh worktree
+
+It holds tracked files only. Before work in it:
+
+- Copy gitignored env files from the primary checkout; never symlink them, an
+  edit would change the original.
+- Install dependencies inside it; a symlinked `node_modules` breaks some
+  bundlers.
+- Decide per database and service: shared (pin its identity, such as the
+  Compose project name) or its own copy. Give servers separate ports.
+- Rebuild ignored output, and check that hooks (`core.hooksPath` is shared) do
+  not assume the primary path.
+
+Repeat setups belong in a script. Remove the worktree after its branch merges;
+uncommitted work dies with it.
+
 ## Batch finished work
 
 One CI run per finished change set, on the exact tree that merges. The rules:

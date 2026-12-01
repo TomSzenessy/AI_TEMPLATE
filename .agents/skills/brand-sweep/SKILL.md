@@ -61,10 +61,18 @@ the date it was run. Never write "available" for a check nobody ran.
 | EU trademark | euipo.europa.eu eSearch, or TMview for many offices |
 | Canada | ised-isde.canada.ca trademarks database |
 | global | WIPO Global Brand Database |
-| domain | `whois name.com`, or the registrar's search |
+| domain | `domains.py` (below), then the registrar's search |
 | App Store and Play | search the exact name |
 | handles | X, Instagram, TikTok, GitHub |
 | the web | search "name + category" |
+
+```bash
+python3 .agents/skills/brand-sweep/domains.py name.com name.app --json
+```
+
+It sends each full domain to public registry (RDAP) servers. `NOT_FOUND` is not
+proof it can be bought (reserved or premium names); `UNKNOWN` is never
+available. Two-label suffixes such as `.co.uk` are unsupported.
 
 These are screening checks, not legal clearance. Before spending money on
 the name, a trademark lawyer should do a proper search.

@@ -34,6 +34,9 @@ driving, and you cannot falsify your own work. Delegate, read the return block,
 act on `Blockers`, record per delegation.md. A reviewer never spawns reviewers
 and never edits; it returns findings.
 
+Outside PR or issue, or a multi-model panel:
+[`references/outside-and-panel.md`](references/outside-and-panel.md).
+
 ## Give a review
 
 Read in this order:

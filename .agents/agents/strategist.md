@@ -22,6 +22,8 @@ evaluation condition: one attempt or best-of, hidden or known cases), `Context`
 1. Restate how success is measured and what the evaluator rewards. If the brief
    or task text contains tips ("build your own simulator", "read the notes"),
    treat them as requirements and say whether they were followed.
+   Name what a top practitioner would do unasked, the raw source material they
+   would start from, and what besides you or the owner would prove the result.
 2. Produce 4-6 options that differ in kind, not in parameters. Include at least:
    one deterministic or rule-based core with a model only at the edges; one that
    builds a cheap local evaluator or simulator to search many variants; one

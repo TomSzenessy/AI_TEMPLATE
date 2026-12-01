@@ -78,7 +78,7 @@ measure = true
 [capabilities]
 # First-party skills written in this repository (`make new KIND=skill` adds
 # them here). Third-party skills instead need [[skills]] provenance below.
-local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment-lab", "pitch-from-evidence", "technical-recon", "plan-and-build", "systematic-debugging", "review-practice", "web-quality", "platform-reach"]
+local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment-lab", "pitch-from-evidence", "technical-recon", "plan-and-build", "systematic-debugging", "review-practice", "web-quality", "platform-reach", "risky-changes"]
 
 # [checks.<name>]  A project may downgrade one blocking check it disagrees with; it still runs.
 # severity = "advisory"  (the only value) and reason = "..." (required). Deleting the entry restores blocking.
@@ -270,9 +270,9 @@ package = "Jakeschincariol/replica-skill@brand-sweep"
 pack = "product"
 source = "https://github.com/Jakeschincariol/replica-skill"
 revision = "77c9436fb3d18c3d58169efb8caf4fe906b0dc51"
-content_digest = "sha256:2d64387a2ab295e66ed43720a9fb3bd001a9cf779f96969b2478bab85dcd095b"
-purpose = "Adapted from upstream replica-brand: name and vet your own identity, then sweep the codebase for the reference product's names, domains, and colors before launch (sweep.py); original-product mode names from the goal angle and records manual artifact checks when no reference identity exists"
-reviewed_on = "2026-10-12"
+content_digest = "sha256:23bc7fb76dee7eaa57dcaa0dc543fa61467d619dc9e7bc465819e1ecf7e756ff"
+purpose = "Adapted from upstream replica-brand: name and vet your own identity, then sweep the codebase for the reference product's names, domains, and colors before launch (sweep.py); original-product mode names from the goal angle and records manual artifact checks when no reference identity exists; domains.py (RDAP domain check) is adapted from davidondrej/skills@0199ba9, see THIRD_PARTY_NOTICES.md"
+reviewed_on = "2026-12-01"
 permissions = "project-local"
 rollback = "remove the .agents/skills/brand-sweep directory and its [[skills]] entry"
 

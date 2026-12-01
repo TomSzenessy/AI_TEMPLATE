@@ -13,6 +13,10 @@ Context, decision, and why this tradeoff was selected. Link the issue, source
 research, and consequences that a future maintainer needs.
 ```
 
+An ADR records what was decided, not the conversation. Check each statement
+against the owner's words: invent no requirement, rationale or alternative, and
+label a suggestion they did not approve as open or leave it out.
+
 Never delete or rewrite an accepted ADR: a changed decision gets a new ADR that
 names and supersedes the old one, and the old one's first line gains
 `Superseded by NNNN`.

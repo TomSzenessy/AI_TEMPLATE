@@ -50,6 +50,17 @@ Change statement for the Apache-2.0 sources (Caveman, Impeccable, webapp-testing
 rewritten; no file, code, or asset was copied. License text:
 <https://www.apache.org/licenses/LICENSE-2.0>.
 
+Reviewed 2026-12-01 under the same rules:
+
+| Upstream (pinned revision) | License | Local owners it shaped |
+| --- | --- | --- |
+| [davidondrej/skills](https://github.com/davidondrej/skills) `0199ba9` | MIT, (c) 2026 David Ondrej | `risky-changes`, `review-practice`, `plan-and-build`, `ux-quality`, `strategist`, `docs/capabilities.md`, `docs/collaboration.md`, `docs/delegation.md`, `docs/model-integration.md`, `docs/security.md`, `docs/adr/README.md` |
+
+One file is adapted code rather than rewritten guidance:
+[`brand-sweep/domains.py`](./.agents/skills/brand-sweep/domains.py) comes from
+`skills/domain-checker/scripts/check_domains.py` at `0199ba918e835c0801db67ea4fc03039a5cc9974`, with an SPDX header
+and an https-only endpoint rule added; its test is local.
+
 ### Vendored skill tree: security-audit
 
 This tree is different from the distilled material above: its phase companions,
@@ -68,8 +79,8 @@ Anything, UI UX Pro Max, vercel-labs/skills, REA, API Anything) are linked as
 routes in [`resources.toml`](./resources.toml), not copied.
 
 The MIT License text below applies to each MIT source above (Superpowers, both
-Addy Osmani repositories, Agent-Reach, and the security-audit skill), with its
-own copyright line from the table.
+Addy Osmani repositories, Agent-Reach, davidondrej/skills, and the
+security-audit skill), with its own copyright line from the table.
 
 ## License (replica-skill; same MIT text for the sources above)
 

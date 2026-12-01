@@ -94,6 +94,9 @@ The template ships small, composable first-party skills:
   Bilibili, X/Twitter, Reddit, Facebook, Instagram, LinkedIn, V2EX,
   XiaoHongShu, Xueqiu) with fallbacks, and refuses login automation,
   cookie-store reads, CAPTCHA bypass, and unpinned installs.
+- [`../.agents/skills/risky-changes/SKILL.md`](../.agents/skills/risky-changes/SKILL.md)
+  verifies a billing, pricing, default, or upstream-data change against
+  research and live measurement before it ships;
 - `plan-and-build`, `systematic-debugging`, `review-practice`, and
   `web-quality` carry the everyday engineering loop
   ([notices](../THIRD_PARTY_NOTICES.md)).
@@ -183,6 +186,25 @@ change inside one of these directories must update its digest in the same
 change. For an isolated skill copy, include the full
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) in that bundle; a
 link alone is insufficient.
+
+## Reviewed collection: davidondrej/skills
+
+All skills at the revision pinned in `make upstream ID=davidondrej-skills` were
+triaged on 2026-12-01 (the archived `skills-backup/` tree was not).
+
+| Upstream | Decision |
+| --- | --- |
+| `risky-changes` | rewritten as the `risky-changes` skill |
+| `domain-checker` | script adopted into `brand-sweep` as `domains.py` |
+| `larp-detector`, `total-review` (method only) | `review-practice` reference on outside contributions and panels |
+| `git-worktree`, `goal-loop`, `adr-verbatim`, `designs`, `better-prompt`, `decisions` | short updates to `collaboration.md`, `delegation.md`, the ADR rules, `ux-quality`, the `strategist` role, `plan-and-build` |
+| `openrouter`, `effective-agent-skills`, `global-agent-guardrails`, `persistent-localhost` | linked (large or machine-wide); their key rules noted in the owning docs |
+| `handoff`, `ask-then-build`, `before-building`, `4x4`, `read-all-adrs`, `occams-razor` | declined: `agent-handover`, `plan-and-build`, `systematic-debugging`, and `make where` cover them; `4x4` batches questions `plan-and-build` asks one at a time |
+| `state`, `remind`, `keep-track`, `file-tree`, `stop-overthinking`, `setup-help`, `image-prompt`, `prompt-for-others` | declined: personal reply formats, not project capabilities |
+| `deepapi`, `deep-research`, `deep-scrape`, `varied-search` | declined: paid single-vendor API; `platform-reach` and `researcher` cover research |
+| `fable-review`, `gpt-review`, `gemini-review`, `kimi-review`, `muse-review`, `codex-subagent`, `nagent`, `bb-cli`, `bb-plugins`, `boat`, `cmux`, `herdr`, `rename`, `self-archive`, `fireflies-transcript` | declined: tied to specific hosts, vendors, or model IDs |
+| `repo-sync`, `rename-process`, `anti-sleep`, `github-outside-sandbox` | declined: personal machine upkeep; automatic commit and push breaks the contract |
+| `fable-safe-prompt` | declined: rewords prompts to get past model safety classifiers |
 
 ## Reviewed security-audit tree
 

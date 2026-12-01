@@ -35,6 +35,9 @@ silently: record deliberate deviations there.
   framework defaults (favicon, titles, starter pages).
 - **Life:** subtle motion (150-250 ms) on state changes, immediate feedback on
   every tap, empty states with a helpful next action.
+- **Redesign options** for an existing screen are real renders of the app with
+  its own components, icons and tokens, changing only what is in question;
+  screenshot the current page first, then show several distinct options.
 - **Benchmark:** put your screenshots next to the design references in
   `docs/product/research.md`. If yours would look out of place among them,
   iterate before moving on.

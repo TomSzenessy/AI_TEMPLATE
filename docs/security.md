@@ -169,6 +169,11 @@ sometimes keys. Sharing them is a recorded team decision, after a secret scan
 of exactly what is shared. Never type a secret into a prompt or onto a
 command line; put it in the ignored `.env` and name the variable.
 
+A pre-command guard that blocks catastrophic shell commands (disk wipes,
+forced history rewrites) catches accidents, not a hostile agent. It changes a
+person's global agent settings, so only they install it
+(`make upstream ID=davidondrej-skills`, `global-agent-guardrails`).
+
 ## Disclosure
 
 Report suspected vulnerabilities privately through the process in

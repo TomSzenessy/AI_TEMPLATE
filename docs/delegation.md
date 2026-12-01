@@ -109,6 +109,17 @@ context-compression patterns. Its `HONEST-NUMBERS` file says what savings
 are real. Keep every `path:line` and fact; never compress a critic's
 evidence. Skip it when reports already fit their caps.
 
+## Unattended loops
+
+A goal mode or overnight loop continues without anyone reading each turn, so its
+prompt is a contract: one **objective**, **constraints** (what must not change;
+never delete, skip or weaken a test to pass), the **validation command**, and a
+verifiable **stop condition** that includes "or when further progress needs a
+human decision". Work in checkpoints with a short log, start from a green
+baseline, keep default permissions, and review the diff before merging. Without
+a checkable done, do not loop. Host commands differ; check them first
+(`make upstream ID=davidondrej-skills`, `goal-loop`).
+
 ## Parallelism
 
 Run subagents in parallel only when their write scopes are disjoint;
