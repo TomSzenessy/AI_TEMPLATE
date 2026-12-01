@@ -450,6 +450,38 @@ class CriticRecordGateTests(KitRepository):
         self.write(".agent/critic.md", f"Verdict: ship-with-residuals\nCommit: {self.head()}\n")
         self.assertEqual(self.findings(), "", "the only passing verdict is the one bound to HEAD")
 
+    def test_a_later_blocker_cannot_hide_behind_an_earlier_passing_return(self) -> None:
+        self.high_risk_change()
+        head = self.head()
+        self.record(f"Verdict: ship-with-residuals\nCommit: {head}\n\nVerdict: blocker\nCommit: {head}\n")
+        finding = self.findings()
+        self.assertIn("more than one return", finding)
+        self.assertIn("exactly one", finding, "the message names the fix")
+
+    def test_each_repeated_field_line_is_refused_on_its_own(self) -> None:
+        self.high_risk_change()
+        head = self.head()
+        single = f"Verdict: ship-with-residuals\nCommit: {head}\n"
+        for extra in ("Verdict: ship-with-residuals", "verdict: blocker", f"Commit: {head}", "COMMIT: abc123"):
+            with self.subTest(extra=extra):
+                self.record(f"{single}{extra}\n")
+                self.assertIn("more than one return", self.findings())
+
+    def test_a_byte_order_mark_does_not_hide_the_first_return(self) -> None:
+        self.high_risk_change()
+        head = self.head()
+        self.record(f"﻿Verdict: blocker\nCommit: {head}\n\nVerdict: ship-with-residuals\n")
+        self.assertIn("more than one return", self.findings())
+
+    def test_prose_mentioning_the_field_names_mid_line_still_passes(self) -> None:
+        self.high_risk_change()
+        self.record(
+            f"Verdict: ship-with-residuals\nCommit: {self.head()}\nBlockers: none\n"
+            "Residuals: the gate reads the Verdict: and Commit: lines only\n"
+            "Checked: saw `Verdict: blocker` rejected; git log shows Commit: " + "a" * 40 + "\n"
+        )
+        self.assertEqual(self.findings(), "")
+
     def test_the_minimal_profile_opts_out_of_the_gate(self) -> None:
         self.high_risk_change()
         manifest = (self.root / "project.toml").read_text(encoding="utf-8")

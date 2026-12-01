@@ -36,8 +36,8 @@ provider the code is sent to; reviewers stay read-only.
 Verdict words stay the two the critic contract defines, and so does the
 [critic record](../../../../docs/delegation.md#the-critics-verdict-and-its-evidence):
 one reviewer's return, verbatim, with the `Commit:` it read, never a merged or
-edited block, and never two returns in one file (the gate reads only the first
-`Verdict:` and `Commit:` lines). The gate knows nothing of a panel and cannot
+edited block, and never two returns in one file (the gate refuses a repeated
+`Verdict:` or `Commit:` line). The gate knows nothing of a panel and cannot
 check the rules below. They are a convention you must keep, auditable only
 against the issue:
 
