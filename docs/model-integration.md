@@ -36,6 +36,11 @@ is in [`experiments.md`](./experiments.md).
 - **Compare with a trivial baseline.** Score each classifier-like use against
   the dumbest rule ("always no", the majority class). A model that does not
   beat it is not used, however plausible its reasons read.
+- **A 200 is not success.** Check the finish reason, output type and schema; a
+  truncated answer is a failure. Confirm the serialized request really carries
+  the reasoning, limit and routing settings, and that each fallback model
+  supports the same ones. Routing through OpenRouter:
+  `make upstream ID=davidondrej-skills`, `openrouter` references.
 - **Fail empty.** A failed, timed-out, or unparsable call returns an empty
   result that code handles, never a guess, and it is not cached.
 - **Each output kind earns its rule.** Before code acts on a new kind of model

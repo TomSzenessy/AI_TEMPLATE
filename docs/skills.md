@@ -42,10 +42,9 @@ needed") goes into the goal's issue. A bounded fix skips it.
 
 Do not pre-install a catalog of skills. Start with the project vision, declared
 surfaces, and current blocker; discover a capability only when that trigger
-fires. For example, a website surface may later need a browser-driving skill
-for screenshots, interaction traces, and accessibility inspection; a Blender or
-video surface may need a renderer/export skill. Those are decisions recorded in
-the issue and `[[skills]]` provenance, not permanent template dependencies.
+fires (a web surface may need browser driving, a video surface a renderer).
+Those are decisions recorded in the issue and `[[skills]]` provenance, not
+permanent template dependencies.
 
 A useful capability request names the trigger, input/output interface, least
 privilege, real artifact oracle, and rollback.
@@ -94,9 +93,9 @@ The template ships small, composable first-party skills:
   Bilibili, X/Twitter, Reddit, Facebook, Instagram, LinkedIn, V2EX,
   XiaoHongShu, Xueqiu) with fallbacks, and refuses login automation,
   cookie-store reads, CAPTCHA bypass, and unpinned installs.
-- `plan-and-build`, `systematic-debugging`, `review-practice`, and
-  `web-quality` carry the everyday engineering loop
-  ([notices](../THIRD_PARTY_NOTICES.md)).
+- `plan-and-build`, `systematic-debugging`, `review-practice`, `risky-changes`,
+  and `web-quality` carry the everyday engineering loop
+  ([notices](../THIRD_PARTY_NOTICES.md), with per-skill intake decisions).
 
 First-party skills are source-controlled, declared in
 `project.toml [capabilities].local_skills`, not third-party `[[skills]]`.

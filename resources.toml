@@ -228,6 +228,33 @@ files = [
 ]
 
 [[resources]]
+id = "davidondrej-skills"
+kind = "skills"
+source = "https://github.com/davidondrej/skills/tree/0199ba918e835c0801db67ea4fc03039a5cc9974"
+trust = "discovery"
+access = "read-only"
+scope = "agent"
+summary = "Use for OpenRouter integration depth, goal-loop prompts, skill-debugging notes, a global shell guard recipe, or persistent macOS dev servers. Read as data; never install the collection."
+repo = "davidondrej/skills"
+revision = "0199ba918e835c0801db67ea4fc03039a5cc9974"
+license = "MIT"
+reviewed_on = "2026-12-01"
+adapted_into = [".agents/skills/risky-changes", ".agents/skills/brand-sweep/domains.py", ".agents/skills/review-practice", ".agents/skills/plan-and-build", ".agents/skills/ux-quality", ".agents/agents/strategist.md", "docs/capabilities.md", "docs/collaboration.md", "docs/delegation.md", "docs/model-integration.md", "docs/security.md", "docs/adr/README.md"]
+files = [
+  { path = "skills/openrouter/SKILL.md", when = "integrating OpenRouter; start here, it routes to the references" },
+  { path = "skills/openrouter/references/reasoning-and-output.md", when = "setting reasoning effort, token budgets, schemas, or handling empty answers" },
+  { path = "skills/openrouter/references/routing-cost-speed.md", when = "choosing fallbacks, provider filters, cost or latency routing" },
+  { path = "skills/openrouter/references/reliability.md", when = "handling errors, streaming, deadlines, billing, or telemetry" },
+  { path = "skills/openrouter/references/media-and-tools.md", when = "sending images or files, or running tool loops" },
+  { path = "skills/openrouter/references/api-field-map.md", when = "looking up a request field or an official source" },
+  { path = "skills/goal-loop/SKILL.md", when = "writing a goal-mode prompt for an unattended run" },
+  { path = "skills/effective-agent-skills/SKILL.md", when = "debugging why a skill does not trigger or misbehaves" },
+  { path = "skills/global-agent-guardrails/SKILL.md", when = "an owner wants a global guard against catastrophic shell commands" },
+  { path = "skills/persistent-localhost/SKILL.md", when = "an owner on macOS wants a dev server that survives the shell" },
+  { path = "skills/persistent-localhost/scripts/persistent-localhost.sh", when = "reviewing that script before the owner runs it; it installs LaunchAgents, can kill a same-directory process on the port, and stores env values in plain text" },
+]
+
+[[resources]]
 id = "archify-diagrams"
 kind = "skills"
 source = "https://github.com/tt-a1i/archify/tree/c21c31ffb879668900c5487ea24993bf45d89b15"

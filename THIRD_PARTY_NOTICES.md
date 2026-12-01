@@ -50,6 +50,50 @@ Change statement for the Apache-2.0 sources (Caveman, Impeccable, webapp-testing
 rewritten; no file, code, or asset was copied. License text:
 <https://www.apache.org/licenses/LICENSE-2.0>.
 
+Reviewed 2026-12-01 under the same rules:
+
+| Upstream (pinned revision) | License | Local owners it shaped |
+| --- | --- | --- |
+| [davidondrej/skills](https://github.com/davidondrej/skills) `0199ba9` | MIT, (c) 2026 David Ondrej | `risky-changes`, `review-practice`, `plan-and-build`, `ux-quality`, `strategist`, `docs/capabilities.md`, `docs/collaboration.md`, `docs/delegation.md`, `docs/model-integration.md`, `docs/security.md`, `docs/adr/README.md` |
+
+One file is adapted code rather than rewritten guidance:
+[`brand-sweep/domains.py`](./.agents/skills/brand-sweep/domains.py) comes from
+`skills/domain-checker/scripts/check_domains.py` at `0199ba918e835c0801db67ea4fc03039a5cc9974`, with an SPDX header
+and https-only endpoint and redirect rules added; its test is local.
+
+### Intake decisions: davidondrej/skills
+
+All skills at the revision pinned in `make upstream ID=davidondrej-skills` were
+triaged on 2026-12-01 (the archived `skills-backup/` tree was not).
+
+| Upstream | Decision and reason |
+| --- | --- |
+| `risky-changes` | rewritten as the `risky-changes` skill: no owner required live measurement before a costly change |
+| `domain-checker` | script adopted into `brand-sweep` as `domains.py`: replaces a manual domain check with a deterministic one |
+| `larp-detector` | `review-practice` reference: nothing covered judging an outside contribution's origin |
+| `total-review` | method only, same reference: neutral packet and rated findings; its models and full permissions declined |
+| `git-worktree` | `collaboration.md`: it said to use worktrees, not how to set one up |
+| `goal-loop` | `delegation.md`: unattended runs had no written contract; also linked |
+| `adr-verbatim` | ADR rules: stops invented rationale in a recorded decision |
+| `designs` | `ux-quality`: redesign options must be renders of the real app |
+| `better-prompt` | `strategist` role: widens options beyond what was asked |
+| `decisions` | `plan-and-build`: report choices the builder is unsure of |
+| `openrouter`, `effective-agent-skills` | linked as too large to carry; key rules noted in `model-integration.md` and `capabilities.md` |
+| `global-agent-guardrails` | linked: changes machine-wide agent settings; noted in `security.md` |
+| `persistent-localhost` | link only: macOS service installer that persists beyond the project |
+| `handoff` | declined: `agent-handover` and its template cover it |
+| `ask-then-build`, `before-building`, `4x4` | declined: `plan-and-build` covers clarifying, and asks one question at a time, not in batches |
+| `read-all-adrs`, `occams-razor` | declined: `make where` and `systematic-debugging` cover them |
+| `state`, `remind`, `keep-track`, `file-tree`, `stop-overthinking`, `setup-help` | declined: personal reply formats, not project capabilities |
+| `image-prompt`, `prompt-for-others` | declined: one-off prompt writing with no project oracle |
+| `deepapi`, `deep-research`, `deep-scrape`, `varied-search` | declined: paid single-vendor API; `platform-reach` and `researcher` cover research |
+| `fable-review`, `gpt-review`, `gemini-review`, `kimi-review`, `muse-review`, `codex-subagent`, `nagent`, `bb-cli`, `bb-plugins`, `boat`, `cmux`, `herdr`, `rename`, `self-archive`, `fireflies-transcript` | declined: tied to specific hosts, vendors, or model IDs |
+| `repo-sync` | declined: automatic commit and push breaks the contract |
+| `rename-process` | declined: rare machine and service move; `brand-sweep` covers renaming in code |
+| `anti-sleep` | declined: personal machine upkeep |
+| `github-outside-sandbox` | declined: one host's sandbox escalation |
+| `fable-safe-prompt` | declined: rewords prompts to get past model safety classifiers |
+
 ### Vendored skill tree: security-audit
 
 This tree is different from the distilled material above: its phase companions,
@@ -68,8 +112,8 @@ Anything, UI UX Pro Max, vercel-labs/skills, REA, API Anything) are linked as
 routes in [`resources.toml`](./resources.toml), not copied.
 
 The MIT License text below applies to each MIT source above (Superpowers, both
-Addy Osmani repositories, Agent-Reach, and the security-audit skill), with its
-own copyright line from the table.
+Addy Osmani repositories, Agent-Reach, davidondrej/skills, and the
+security-audit skill), with its own copyright line from the table.
 
 ## License (replica-skill; same MIT text for the sources above)
 

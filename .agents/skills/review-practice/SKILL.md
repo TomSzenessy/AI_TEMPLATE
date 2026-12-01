@@ -29,10 +29,12 @@ it is right):
 - `Scope` of readable paths, and `Done when`.
 - Missing pieces? `make review-packet ISSUE_FILE=<path>` builds the packet.
 
-Do not review your own large diff inline: it burns the context you need to keep
-driving, and you cannot falsify your own work. Delegate, read the return block,
+Do not review your own large diff inline: it burns your context, and you cannot
+falsify your own work. Delegate, read the return block,
 act on `Blockers`, record per delegation.md. A reviewer never spawns reviewers
 and never edits; it returns findings.
+
+Outside PRs and panels: [`outside-and-panel.md`](references/outside-and-panel.md).
 
 ## Give a review
 
@@ -142,7 +144,6 @@ response.
 
 Ponytail (`make upstream ID=ponytail-lazy-senior`): a smallest-change
 discipline plus a ranked audit and a shortcut-debt ledger. Pull its
-`ponytail-audit` file when a review keeps finding over-built code. Skip it
-when the diff is already minimal.
+`ponytail-audit` file when a review keeps finding over-built code.
 
 Addy agent-skills (`make upstream ID=addyosmani-agent-skills`): long security, performance, accessibility and testing checklists. Pull the one whose axis the diff changes (auth, a hot path, UI, test strategy); skip axes the diff does not touch.

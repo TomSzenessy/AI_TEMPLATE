@@ -83,6 +83,15 @@ A skill nobody finds or follows is dead weight. Before `make new KIND=skill`:
   the form to the failure: prohibition for rules skipped under pressure, a
   positive recipe for wrongly shaped output, a required template slot for
   omitted elements, and no "unless it matters" clauses.
+- **Strictness fits fragility:** loose guidance where many answers are right, a
+  template for a preferred shape, a script and exact steps where a wrong move
+  is costly. Name how a fallible step fails and the verify-fix-reverify loop.
+- **Test triggering** in a fresh session on the weakest model that will use it:
+  realistic requests without the skill's name, plus near-misses that must not
+  load it. Check the body was actually read.
+- **Portable:** relative paths, no dated facts, and quote a description that
+  contains `: ` (strict YAML hosts reject it). Longer authoring notes:
+  `make upstream ID=davidondrej-skills`, `effective-agent-skills`.
 - **Keep it lean:** one excellent example, tables for reference, heavy detail
   in a linked `references/` file the body says when to open (bytes are budgeted
   in `project.toml`). Do not write a skill for what a check can enforce.

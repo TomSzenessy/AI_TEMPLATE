@@ -121,7 +121,9 @@ every path is a guess.
    Discard or force only on explicit request, after listing what is lost.
 4. After merge or push: `make pull-first` before relying on the base,
    `make ci-status` until green. File residuals as issues. List every Ruling
-   you made in the final message. Remove only worktrees you made, never `--force`.
+   you made in the final message, and any choice you are unsure of with its
+   best alternative. Remove a worktree only if you made it and its branch has
+   merged, never with `--force`.
 
 ## Red flags
 
