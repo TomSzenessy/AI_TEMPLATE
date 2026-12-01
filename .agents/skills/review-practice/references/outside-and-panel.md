@@ -36,7 +36,14 @@ provider the code is sent to; reviewers stay read-only.
 Verdict words stay the two the critic contract defines, and so does the
 [critic record](../../../../docs/delegation.md#the-critics-verdict-and-its-evidence):
 one reviewer's return, verbatim, with the `Commit:` it read, never a merged or
-edited block. While any return says `blocker`, the panel's verdict is `blocker`
-and that return is the record. To disprove it, send the evidence to that
-reviewer for a re-review and save its new return. The merged list goes in the
-issue.
+edited block. The gate reads only that file and knows nothing of a panel, so
+what you save enforces the panel's verdict:
+
+- Put every return, and the merged list, in the issue as it arrives.
+- While any reviewer's `blocker` is open, the record is one of the open
+  `blocker` returns. If the reviewer whose return is saved clears theirs,
+  replace it with another open one, never with their new return.
+- A blocker closes only when the reviewer who raised it re-reviews the fix, or
+  your evidence against it, and returns `ship-with-residuals`.
+- With none open, save a `ship-with-residuals` return that read the final HEAD;
+  re-review if no return did. With several, any one of them.
