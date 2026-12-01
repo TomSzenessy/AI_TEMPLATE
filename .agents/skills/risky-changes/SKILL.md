@@ -13,8 +13,9 @@ transforming or reordering upstream data, billing, pricing, caps and quotas,
 defaults, thresholds, provider request parameters, and any unverified belief
 about external data or user behaviour. Unsure whether it qualifies: it does.
 
-Not for: bugs (`systematic-debugging`), or tuning one metric over many runs
-([`experiment-lab`](../experiment-lab/SKILL.md)).
+A bug is diagnosed with `systematic-debugging` first; if its fix touches
+anything above, this applies too. Tuning one metric over many runs is
+[`experiment-lab`](../experiment-lab/SKILL.md).
 
 ## Steps
 

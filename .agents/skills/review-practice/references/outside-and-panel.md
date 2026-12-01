@@ -33,4 +33,6 @@ provider the code is sent to; reviewers stay read-only.
    dropped. Agreement alone does not prove a finding; verify it here.
 5. Show a numbered list with who found each item, then fix what is approved.
 
-Verdict words stay the two the critic contract defines.
+Verdict words stay the two the critic contract defines. One unresolved
+`blocker` makes the panel's verdict `blocker`; drop it only with evidence that
+disproves it, then save one merged block as the critic record.

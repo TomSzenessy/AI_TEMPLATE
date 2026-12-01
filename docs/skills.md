@@ -192,18 +192,32 @@ link alone is insufficient.
 All skills at the revision pinned in `make upstream ID=davidondrej-skills` were
 triaged on 2026-12-01 (the archived `skills-backup/` tree was not).
 
-| Upstream | Decision |
+| Upstream | Decision and reason |
 | --- | --- |
-| `risky-changes` | rewritten as the `risky-changes` skill |
-| `domain-checker` | script adopted into `brand-sweep` as `domains.py` |
-| `larp-detector`, `total-review` (method only) | `review-practice` reference on outside contributions and panels |
-| `git-worktree`, `goal-loop`, `adr-verbatim`, `designs`, `better-prompt`, `decisions` | short updates to `collaboration.md`, `delegation.md`, the ADR rules, `ux-quality`, the `strategist` role, `plan-and-build` |
-| `openrouter`, `effective-agent-skills`, `global-agent-guardrails`, `persistent-localhost` | linked (large or machine-wide); their key rules noted in the owning docs |
-| `handoff`, `ask-then-build`, `before-building`, `4x4`, `read-all-adrs`, `occams-razor` | declined: `agent-handover`, `plan-and-build`, `systematic-debugging`, and `make where` cover them; `4x4` batches questions `plan-and-build` asks one at a time |
-| `state`, `remind`, `keep-track`, `file-tree`, `stop-overthinking`, `setup-help`, `image-prompt`, `prompt-for-others` | declined: personal reply formats, not project capabilities |
+| `risky-changes` | rewritten as the `risky-changes` skill: no owner required live measurement before a costly change |
+| `domain-checker` | script adopted into `brand-sweep` as `domains.py`: replaces a manual domain check with a deterministic one |
+| `larp-detector` | `review-practice` reference: nothing covered judging an outside contribution's origin |
+| `total-review` | method only, same reference: neutral packet and rated findings; its models and full permissions declined |
+| `git-worktree` | `collaboration.md`: it said to use worktrees, not how to set one up |
+| `goal-loop` | `delegation.md`: unattended runs had no written contract; also linked |
+| `adr-verbatim` | ADR rules: stops invented rationale in a recorded decision |
+| `designs` | `ux-quality`: redesign options must be renders of the real app |
+| `better-prompt` | `strategist` role: widens options beyond what was asked |
+| `decisions` | `plan-and-build`: report choices the builder is unsure of |
+| `openrouter`, `effective-agent-skills` | linked as too large to carry; key rules noted in `model-integration.md` and `capabilities.md` |
+| `global-agent-guardrails` | linked: changes machine-wide agent settings; noted in `security.md` |
+| `persistent-localhost` | link only: macOS service installer that persists beyond the project |
+| `handoff` | declined: `agent-handover` and its template cover it |
+| `ask-then-build`, `before-building`, `4x4` | declined: `plan-and-build` covers clarifying, and asks one question at a time, not in batches |
+| `read-all-adrs`, `occams-razor` | declined: `make where` and `systematic-debugging` cover them |
+| `state`, `remind`, `keep-track`, `file-tree`, `stop-overthinking`, `setup-help` | declined: personal reply formats, not project capabilities |
+| `image-prompt`, `prompt-for-others` | declined: one-off prompt writing with no project oracle |
 | `deepapi`, `deep-research`, `deep-scrape`, `varied-search` | declined: paid single-vendor API; `platform-reach` and `researcher` cover research |
 | `fable-review`, `gpt-review`, `gemini-review`, `kimi-review`, `muse-review`, `codex-subagent`, `nagent`, `bb-cli`, `bb-plugins`, `boat`, `cmux`, `herdr`, `rename`, `self-archive`, `fireflies-transcript` | declined: tied to specific hosts, vendors, or model IDs |
-| `repo-sync`, `rename-process`, `anti-sleep`, `github-outside-sandbox` | declined: personal machine upkeep; automatic commit and push breaks the contract |
+| `repo-sync` | declined: automatic commit and push breaks the contract |
+| `rename-process` | declined: rare machine and service move; `brand-sweep` covers renaming in code |
+| `anti-sleep` | declined: personal machine upkeep |
+| `github-outside-sandbox` | declined: one host's sandbox escalation |
 | `fable-safe-prompt` | declined: rewords prompts to get past model safety classifiers |
 
 ## Reviewed security-audit tree

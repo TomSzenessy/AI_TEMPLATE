@@ -20,6 +20,10 @@ def not_found(body, content_type="application/rdap+json"):
     return urllib.error.HTTPError("https://rdap.invalid", 404, "no", headers, io.BytesIO(body))
 
 
+def http_error(code):
+    return urllib.error.HTTPError("https://rdap.invalid", code, "no", email.message.Message(), io.BytesIO(b""))
+
+
 class CheckTests(unittest.TestCase):
     def status(self, name, **answer):
         with mock.patch.object(domains, "get_json", **answer) as fetch:
@@ -41,6 +45,8 @@ class CheckTests(unittest.TestCase):
         for answer in (
             {"side_effect": not_found(b"<html>", "text/html")},
             {"side_effect": TimeoutError("slow")},
+            {"side_effect": http_error(429)},
+            {"side_effect": http_error(500)},
             {"return_value": {"objectClassName": "domain", "ldhName": "other.com"}},
         ):
             self.assertEqual(self.status("a.com", **answer)[0], "UNKNOWN")
@@ -50,6 +56,17 @@ class CheckTests(unittest.TestCase):
             status, fetch = self.status(name)
             self.assertEqual(status, expected, name)
             fetch.assert_not_called()
+
+    def test_redirect_off_https_is_refused(self):
+        with self.assertRaises(urllib.error.URLError):
+            domains.HttpsOnly().redirect_request(None, None, 302, "moved", {}, "http://plain.invalid/")
+
+    def test_bootstrap_failure_exits_1_without_results(self):
+        with mock.patch.object(domains, "get_json", side_effect=OSError("down")), mock.patch(
+            "sys.argv", ["domains.py", "a.com"]
+        ), mock.patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit) as stop:
+            domains.main()
+        self.assertEqual(stop.exception.code, 1)
 
 
 if __name__ == "__main__":

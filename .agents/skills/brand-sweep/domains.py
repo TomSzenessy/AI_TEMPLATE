@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Adapted from davidondrej/skills (skills/domain-checker/scripts/check_domains.py)
 # at 0199ba918e835c0801db67ea4fc03039a5cc9974, (c) 2026 David Ondrej.
-# Local change: only https registry endpoints are queried.
+# Local change: only https registry endpoints and redirects are followed.
 """Keyless registry RDAP checks. NOT_FOUND does not guarantee registrability."""
 import argparse
 import concurrent.futures
@@ -14,9 +14,19 @@ import urllib.parse
 import urllib.request
 
 
+class HttpsOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith('https://'):
+            raise urllib.error.URLError('refused non-https redirect')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+OPENER = urllib.request.build_opener(HttpsOnly)
+
+
 def get_json(url):
     request = urllib.request.Request(url, headers={"Accept": "application/rdap+json, application/json", "User-Agent": "domain-candidate-check/1.0"})
-    with urllib.request.urlopen(request, timeout=20) as response:
+    with OPENER.open(request, timeout=20) as response:
         return json.load(response)
 
 

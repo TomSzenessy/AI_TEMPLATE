@@ -239,7 +239,7 @@ repo = "davidondrej/skills"
 revision = "0199ba918e835c0801db67ea4fc03039a5cc9974"
 license = "MIT"
 reviewed_on = "2026-12-01"
-adapted_into = [".agents/skills/risky-changes", ".agents/skills/brand-sweep/domains.py", ".agents/skills/review-practice"]
+adapted_into = [".agents/skills/risky-changes", ".agents/skills/brand-sweep/domains.py", ".agents/skills/review-practice", ".agents/skills/plan-and-build", ".agents/skills/ux-quality", ".agents/agents/strategist.md", "docs/capabilities.md", "docs/collaboration.md", "docs/delegation.md", "docs/model-integration.md", "docs/security.md", "docs/adr/README.md"]
 files = [
   { path = "skills/openrouter/SKILL.md", when = "integrating OpenRouter; start here, it routes to the references" },
   { path = "skills/openrouter/references/reasoning-and-output.md", when = "setting reasoning effort, token budgets, schemas, or handling empty answers" },
