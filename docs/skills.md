@@ -42,10 +42,9 @@ needed") goes into the goal's issue. A bounded fix skips it.
 
 Do not pre-install a catalog of skills. Start with the project vision, declared
 surfaces, and current blocker; discover a capability only when that trigger
-fires. For example, a website surface may later need a browser-driving skill
-for screenshots, interaction traces, and accessibility inspection; a Blender or
-video surface may need a renderer/export skill. Those are decisions recorded in
-the issue and `[[skills]]` provenance, not permanent template dependencies.
+fires (a web surface may need browser driving, a video surface a renderer).
+Those are decisions recorded in the issue and `[[skills]]` provenance, not
+permanent template dependencies.
 
 A useful capability request names the trigger, input/output interface, least
 privilege, real artifact oracle, and rollback.
@@ -94,12 +93,9 @@ The template ships small, composable first-party skills:
   Bilibili, X/Twitter, Reddit, Facebook, Instagram, LinkedIn, V2EX,
   XiaoHongShu, Xueqiu) with fallbacks, and refuses login automation,
   cookie-store reads, CAPTCHA bypass, and unpinned installs.
-- [`../.agents/skills/risky-changes/SKILL.md`](../.agents/skills/risky-changes/SKILL.md)
-  verifies a billing, pricing, default, or upstream-data change against
-  research and live measurement before it ships;
-- `plan-and-build`, `systematic-debugging`, `review-practice`, and
-  `web-quality` carry the everyday engineering loop
-  ([notices](../THIRD_PARTY_NOTICES.md)).
+- `plan-and-build`, `systematic-debugging`, `review-practice`, `risky-changes`,
+  and `web-quality` carry the everyday engineering loop
+  ([notices](../THIRD_PARTY_NOTICES.md), with per-skill intake decisions).
 
 First-party skills are source-controlled, declared in
 `project.toml [capabilities].local_skills`, not third-party `[[skills]]`.
@@ -186,39 +182,6 @@ change inside one of these directories must update its digest in the same
 change. For an isolated skill copy, include the full
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) in that bundle; a
 link alone is insufficient.
-
-## Reviewed collection: davidondrej/skills
-
-All skills at the revision pinned in `make upstream ID=davidondrej-skills` were
-triaged on 2026-12-01 (the archived `skills-backup/` tree was not).
-
-| Upstream | Decision and reason |
-| --- | --- |
-| `risky-changes` | rewritten as the `risky-changes` skill: no owner required live measurement before a costly change |
-| `domain-checker` | script adopted into `brand-sweep` as `domains.py`: replaces a manual domain check with a deterministic one |
-| `larp-detector` | `review-practice` reference: nothing covered judging an outside contribution's origin |
-| `total-review` | method only, same reference: neutral packet and rated findings; its models and full permissions declined |
-| `git-worktree` | `collaboration.md`: it said to use worktrees, not how to set one up |
-| `goal-loop` | `delegation.md`: unattended runs had no written contract; also linked |
-| `adr-verbatim` | ADR rules: stops invented rationale in a recorded decision |
-| `designs` | `ux-quality`: redesign options must be renders of the real app |
-| `better-prompt` | `strategist` role: widens options beyond what was asked |
-| `decisions` | `plan-and-build`: report choices the builder is unsure of |
-| `openrouter`, `effective-agent-skills` | linked as too large to carry; key rules noted in `model-integration.md` and `capabilities.md` |
-| `global-agent-guardrails` | linked: changes machine-wide agent settings; noted in `security.md` |
-| `persistent-localhost` | link only: macOS service installer that persists beyond the project |
-| `handoff` | declined: `agent-handover` and its template cover it |
-| `ask-then-build`, `before-building`, `4x4` | declined: `plan-and-build` covers clarifying, and asks one question at a time, not in batches |
-| `read-all-adrs`, `occams-razor` | declined: `make where` and `systematic-debugging` cover them |
-| `state`, `remind`, `keep-track`, `file-tree`, `stop-overthinking`, `setup-help` | declined: personal reply formats, not project capabilities |
-| `image-prompt`, `prompt-for-others` | declined: one-off prompt writing with no project oracle |
-| `deepapi`, `deep-research`, `deep-scrape`, `varied-search` | declined: paid single-vendor API; `platform-reach` and `researcher` cover research |
-| `fable-review`, `gpt-review`, `gemini-review`, `kimi-review`, `muse-review`, `codex-subagent`, `nagent`, `bb-cli`, `bb-plugins`, `boat`, `cmux`, `herdr`, `rename`, `self-archive`, `fireflies-transcript` | declined: tied to specific hosts, vendors, or model IDs |
-| `repo-sync` | declined: automatic commit and push breaks the contract |
-| `rename-process` | declined: rare machine and service move; `brand-sweep` covers renaming in code |
-| `anti-sleep` | declined: personal machine upkeep |
-| `github-outside-sandbox` | declined: one host's sandbox escalation |
-| `fable-safe-prompt` | declined: rewords prompts to get past model safety classifiers |
 
 ## Reviewed security-audit tree
 
