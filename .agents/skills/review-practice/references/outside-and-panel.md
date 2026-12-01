@@ -36,8 +36,10 @@ provider the code is sent to; reviewers stay read-only.
 Verdict words stay the two the critic contract defines, and so does the
 [critic record](../../../../docs/delegation.md#the-critics-verdict-and-its-evidence):
 one reviewer's return, verbatim, with the `Commit:` it read, never a merged or
-edited block. The gate reads only that file and knows nothing of a panel, so
-what you save enforces the panel's verdict:
+edited block, and never two returns in one file (the gate reads only the first
+`Verdict:` and `Commit:` lines). The gate knows nothing of a panel and cannot
+check the rules below. They are a convention you must keep, auditable only
+against the issue:
 
 - Put every return, and the merged list, in the issue as it arrives.
 - While any reviewer's `blocker` is open, the record is one of the open
