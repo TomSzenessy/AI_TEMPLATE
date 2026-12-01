@@ -75,6 +75,12 @@ def critic_evidence(context) -> list[str]:
             f"high-risk change ({', '.join(risky[:4])}) has no critic evidence: run the critic role on this change"
             f" set and save its return verbatim to {CRITIC_RECORD}"
         ]
+    content = content.lstrip("\ufeff")  # a byte order mark must not hide the first field line
+    if any(len(re.findall(rf"(?im)^{field}:", content)) > 1 for field in ("Verdict", "Commit")):
+        return [
+            f"{CRITIC_RECORD} holds more than one return (a repeated 'Verdict:' or 'Commit:' line): save exactly one"
+            " return verbatim; a blocker among them stays open until you fix it and the critic reviews again"
+        ]
     verdict = re.search(r"(?im)^Verdict:\s*(\S+)", content)
     if verdict is None:
         return [f"{CRITIC_RECORD} states no verdict; the critic returns exactly one of: {vocabulary}"]

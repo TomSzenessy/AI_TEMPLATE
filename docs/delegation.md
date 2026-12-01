@@ -85,6 +85,9 @@ means the same thing at different strengths and cannot be checked. Save the
 critic's return block verbatim to `.agent/critic.md` (ignored, so it never rides
 along in a commit) with `Commit:` set to the HEAD the critic read.
 
+The file holds exactly one return, so never append a later one to it: the gate
+refuses a second line starting with `Verdict:` or with `Commit:`.
+
 That record is the evidence the completion gate reads; what the gate checks and
 how it fails is in
 [`self-healing.md`](./self-healing.md#critic-evidence-the-gate-can-read).

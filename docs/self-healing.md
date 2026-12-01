@@ -117,6 +117,8 @@ independent critic. Tune the globs per project. Never widen `low` to dodge a gat
 
 For committed `high` paths, completion gates read `.agent/critic.md`
 ([contract](./delegation.md#the-critics-verdict-and-its-evidence)).
+More than one line starting with `Verdict:`, or with `Commit:` (any case), is
+refused, so a later return cannot hide behind the first one.
 `Commit:` must name HEAD, or an ancestor whose later committed paths are all
 `low`; history includes every commit and merge parent, reverted changes,
 deletions, and both rename paths. Missing fields, a non-ancestor commit, or
