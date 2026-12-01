@@ -33,6 +33,10 @@ provider the code is sent to; reviewers stay read-only.
    dropped. Agreement alone does not prove a finding; verify it here.
 5. Show a numbered list with who found each item, then fix what is approved.
 
-Verdict words stay the two the critic contract defines. One unresolved
-`blocker` makes the panel's verdict `blocker`; drop it only with evidence that
-disproves it, then save one merged block as the critic record.
+Verdict words stay the two the critic contract defines, and so does the
+[critic record](../../../../docs/delegation.md#the-critics-verdict-and-its-evidence):
+one reviewer's return, verbatim, with the `Commit:` it read, never a merged or
+edited block. While any return says `blocker`, the panel's verdict is `blocker`
+and that return is the record. To disprove it, send the evidence to that
+reviewer for a re-review and save its new return. The merged list goes in the
+issue.
