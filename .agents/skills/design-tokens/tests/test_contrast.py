@@ -97,6 +97,7 @@ class Contrast(unittest.TestCase):
         for cat in cat_roles:
             self.assertIn([cat, "bg", "ui"], pairs)
             self.assertIn([cat, "surface", "ui"], pairs)
+            self.assertIn([cat, "surface-elevated", "ui"], pairs)
         rows = contrast.check(cols, pairs)
         self.assertTrue(all(r.get("aa") for r in rows), rows)
 
