@@ -58,9 +58,16 @@ user's machine). Original mode — from the confirmed design brief
 (`docs/design.md`): the chosen direction, mood words and any colours the owner
 already picked. When the brief is silent, use the defaults below.
 
-- **Colour roles**, not colours: bg, surface, border, border-input, text,
-  text-muted, accent, on-accent, danger, success, warning. Count how many
-  greys the app really uses. Usually 5 to 7.
+- **Colour roles**, not colours: tonal surface tiers (`bg`, `surface`,
+  `surface-elevated`) for shading-based separation without boxing every element
+  in borders; minimal `border` (hairlines only) and WCAG-passing `border-input`
+  + `focus` for interactive controls; `text`, `text-muted`, `accent`,
+  `on-accent`, `danger`, `success`, `warning`; plus a harmonious `category.*`
+  set (`blue`, `teal`, `green`, `amber`, `purple`, `red`, `slate`) when visual
+  views colour-code clusters, file types, or groups (always paired with labels
+  or shapes, never colour alone). When the brief is silent, keep the shipped
+  Apple/Google-calibrated neutral default in `tokens.json`. Count how many
+  greys the app really uses (usually 5 to 7).
 - **Type scale**: sizes, line heights, weights. Snap to a scale (12, 14, 16,
   20, 28, 40 is common). Note the font category, not the font file.
 - **Spacing**: measure gaps between elements. It is almost always a 4 or 8

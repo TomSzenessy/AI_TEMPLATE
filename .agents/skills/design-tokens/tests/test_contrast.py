@@ -84,6 +84,23 @@ class Contrast(unittest.TestCase):
         rows = contrast.check(cols, pairs)
         self.assertTrue(all(r.get("aa") for r in rows), rows)
 
+    def test_tokens_template_has_tonal_surfaces_and_categorical_roles(self):
+        import json
+        with open(os.path.join(ROOT, "tokens.json")) as fh:
+            tokens = json.load(fh)
+        cols = contrast.colours(tokens)
+        for role in ("bg", "surface", "surface-elevated"):
+            self.assertIn(role, cols)
+        cat_roles = [k for k in cols if k.startswith("category-")]
+        self.assertGreaterEqual(len(cat_roles), 5)
+        pairs = tokens["pairs"]
+        for cat in cat_roles:
+            self.assertIn([cat, "bg", "ui"], pairs)
+            self.assertIn([cat, "surface", "ui"], pairs)
+            self.assertIn([cat, "surface-elevated", "ui"], pairs)
+        rows = contrast.check(cols, pairs)
+        self.assertTrue(all(r.get("aa") for r in rows), rows)
+
     def test_cli_pair_failure_exit_code(self):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(contrast.main(["#aaaaaa", "#ffffff"]), 1)
