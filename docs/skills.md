@@ -74,7 +74,8 @@ The template ships small, composable first-party skills:
 - [`../.agents/skills/product-kickoff/SKILL.md`](../.agents/skills/product-kickoff/SKILL.md)
   turns "build me an app" into confirmed decisions before code, then `make next`;
 - [`../.agents/skills/ux-quality/SKILL.md`](../.agents/skills/ux-quality/SKILL.md)
-  sets the UI/UX bar (states, accessibility, conventions, ethical onboarding)
+  sets the UI/UX bar (states, accessibility, conventions, ethical onboarding),
+  the owner's look ([`visual-first`](../.agents/skills/ux-quality/references/visual-first.md)),
   and the `make ui-review` loop;
 - [`../.agents/skills/stack-foundation/SKILL.md`](../.agents/skills/stack-foundation/SKILL.md)
   sets up a walking skeleton with strict types, lint, tests, CI, previews,
@@ -162,7 +163,7 @@ for competitive analysis and "build our own version of X":
 - [`design-tokens`](../.agents/skills/design-tokens/SKILL.md) measures a
   reference interface into design tokens and gates them on WCAG contrast; an
   original-product mode builds tokens from the confirmed design brief when no
-  reference exists.
+  reference exists. Its template uses the owner's Apple/Google palette.
 - [`review-mining`](../.agents/skills/review-mining/SKILL.md) ranks what real
   users hate and ask for — a reference product's or your own product's public
   reviews — from linked, verbatim quotes, never invented ones; original mode

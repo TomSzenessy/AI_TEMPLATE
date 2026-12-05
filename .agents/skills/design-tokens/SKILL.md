@@ -56,11 +56,16 @@ What you never take:
 Reference mode — from the screenshots (zoom in, use a colour picker on the
 user's machine). Original mode — from the confirmed design brief
 (`docs/design.md`): the chosen direction, mood words and any colours the owner
-already picked. When the brief is silent, use the defaults below.
+already picked. When the brief is silent, use the template's defaults: the
+owner's look (Apple neutrals, Google-clear accents, depth from tiers and
+shadow, see `ux-quality`'s `references/visual-first.md`).
 
-- **Colour roles**, not colours: bg, surface, border, border-input, text,
-  text-muted, accent, on-accent, danger, success, warning. Count how many
-  greys the app really uses. Usually 5 to 7.
+- **Colour roles**, not colours: bg, surface tiers (surface, surface-2,
+  surface-3), text, text-muted, accent, accent-text, on-accent, danger,
+  success, warning, focus, a `chart` set for graphs and legends, and a `dark`
+  group with the same roles. Original mode has no `border` role: separate with
+  tiers, shadow and gap. Reference mode adds `border` or `border-input` only
+  when the reference product really has them. Count the greys the app uses.
 - **Type scale**: sizes, line heights, weights. Snap to a scale (12, 14, 16,
   20, 28, 40 is common). Note the font category, not the font file.
 - **Spacing**: measure gaps between elements. It is almost always a 4 or 8
@@ -86,7 +91,10 @@ python3 .agents/skills/design-tokens/contrast.py reference/design/tokens.json   
 
 AA is the floor (the checker owns the thresholds). Hex may be bare or `#`,
 3, 4, 6 or 8 digits (alpha ignored: composite a transparent pair against the
-actual resolved background before the opaque check). It exits 1 on a failure;
+actual resolved background before the opaque check). Dark roles are checked
+as `dark-text` on `dark-bg` and so on. Tier steps (about 1.1:1) group things
+and are not checked as boundaries; `chart` marks need direct labels, not 3:1.
+It exits 1 on a failure;
 zero failures is a checked floor, not WCAG certification. Fix it in the tokens,
 not per component.
 
