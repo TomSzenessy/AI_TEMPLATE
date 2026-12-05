@@ -32,8 +32,10 @@ made, `file:line` pointers), `Done when` (an observable check). A brief without
 
 ## Boundaries
 
-Stay inside `Scope`; if parallel implementers exist, work in your own git
-worktree or branch. Name a new test file after the issue or topic
+Stay inside `Scope`; read raw `Meetings/**` transcripts only when `Scope` names
+them. Keep new files small, and read the environment and model IDs in config
+modules. If parallel implementers exist, work in your own git worktree or
+branch. Name a new test file after the issue or topic
 (`test_issue_<n>_<topic>.py`) when the base has no such file; extend an existing
 test file instead of inventing a second obvious name. No production writes,
 secrets, dependency additions, or scope growth without the orchestrator's

@@ -89,6 +89,8 @@ The template ships small, composable first-party skills:
 - [`../.agents/skills/pitch-from-evidence/SKILL.md`](../.agents/skills/pitch-from-evidence/SKILL.md)
   builds a pitch or results report from a claim table in which every number
   has a source;
+- [`meeting-intake`](../.agents/skills/meeting-intake/SKILL.md)
+  turns meeting notes into decisions and issues;
 - [`../.agents/skills/platform-reach/SKILL.md`](../.agents/skills/platform-reach/SKILL.md)
   gives one read-only route per public platform (web/RSS, GitHub, YouTube,
   Bilibili, X/Twitter, Reddit, Facebook, Instagram, LinkedIn, V2EX,

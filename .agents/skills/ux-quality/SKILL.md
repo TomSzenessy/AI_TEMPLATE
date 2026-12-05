@@ -83,6 +83,10 @@ product reason, not habit. A brief in `docs/design.md` wins.
   untabulated numerals in data tables; style them from the tokens.
 - **Motion:** one entrance animation repeated on every section, or loops that
   carry no state; feedback everywhere, one authored moment per screen.
+- **Automated tell check:** run
+  `python3 .agents/skills/ux-quality/check_tells.py <tokens.json> [--strict]`
+  against `known-tells.json` to flag default AI colours and first-choice fonts
+  unless recorded in `allow_tells`.
 
 ## Every screen has every state
 

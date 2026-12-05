@@ -75,6 +75,10 @@ the orchestrator records the actual outcome or non-trial reason.
 
 ## The critic's verdict and its evidence
 
+A re-review hands the fresh critic the earlier findings as `Prior blockers`, so
+it can check those fixes instead of starting over. How many rounds a build gets
+is set in [`plan-and-build`](../.agents/skills/plan-and-build/SKILL.md).
+
 The critic returns exactly one of two words:
 
 - `blocker` — the work is not done; it goes back for a fix and another pass.
