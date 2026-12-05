@@ -1,6 +1,6 @@
 # Local CI
 
-<!-- index: operate | Local execution of the workflow jobs: groups, skips, digests, the push protocol, and what a local pass does not prove | The next step is a push, Actions is metered or blocked, or a workflow job must be reproduced locally. -->
+<!-- index: operate | Local workflow jobs, groups, caching, digests, push protocol | Pushing, reproducing CI locally, or Actions is metered. -->
 <!-- covers: tools/kit/localci.py tools/kit/wfmap.py tools/tests/test_localci.py .githooks/pre-push -->
 
 GitHub Actions is metered, and an account-level spending limit or block can
@@ -17,16 +17,17 @@ The rule this page makes mechanical: **verify locally, then push once**
 ## One command, three honest states
 
 ```bash
-make ci-local                     # every mapped job, in every group
-make ci-local GROUP=verify        # only the fast group while iterating
-make ci-local GROUP="verify garden"
+make ci-local                     # every mapped job, reusing clean-tree passes
+make ci-local GROUP=verify        # only one fast group while iterating
+make ci-local CHANGED=1           # only jobs whose `paths` match this branch diff
+make ci-local FRESH=1             # ignore cached clean-tree passes and rerun
 ```
 
 Every mapped job ends as one of:
 
 | State | Meaning |
 |---|---|
-| `PASS` | every command in the manifest ran and exited 0 |
+| `PASS` | every command in the manifest ran and exited 0 (printed `CACHED` when an identical clean git tree already passed that exact job; `FRESH=1` reruns) |
 | `FAIL` | a command ran and exited non-zero; its log tail is printed |
 | `SKIP` | a tool is missing/too old, or a `slow` job was not enabled — never a pass |
 
@@ -139,18 +140,23 @@ It runs only with `SLOW=1` (or `CI_LOCAL_SLOW=1`) and is otherwise listed as
 provider APIs, code signing, OS-only runners — belong in
 `[[ci.local.not_local]]` with the evidence the PR must carry.
 
-## When to run which group
+## When to run which group (3-speed verification rhythm)
+
+Do **not** run full `make ci-local` after every tiny edit. Match verification speed to the moment:
 
 | Moment | Command |
 |---|---|
-| While editing, after a focused test | `make ci-local GROUP=<affected>` |
-| Before the first push of a change set | `make ci-local` (or `SLOW=1` when the change touches a slow job) |
+| Inner edit loop (every small edit, seconds) | Focused unit test + `make check` (never full `make ci-local`) |
+| Mid-feature check on a multi-surface branch | `make ci-local GROUP=<affected>` or `make ci-local CHANGED=1` (with `paths = [...]` on jobs) |
+| Finishing a coherent change set, before the single push | `make done`, then full `make ci-local` **once** on the final committed tree |
 | After merging several finished branches | `make ci-local` on the integration branch, once |
 | After changing a workflow | re-read the job, `make ci-local BLESS=1`, then the full run |
 | Before a release build | `make pull-first`, build with release flags, full `make ci-local` |
 
-A group is for the fast loop, not for the claim. Only a full run can be cited
-as local verification of the tree.
+`GROUP` and `CHANGED=1` record `partial = true` in `last-run.json`, so the
+pre-push guard and `make ci-status` never mistake a partial run for full
+verification. Clean-tree caching reuses `PASS` jobs only when `HEAD^{tree}` and
+the job's reviewed digest are byte-identical (`FRESH=1` forces a rerun).
 
 ## Verify, then push once
 

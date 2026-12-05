@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-from . import derive, docs, docsync, gatechecks, github, hygiene, localci, product, signatures, skills, structure
+from . import depgraph, derive, docs, docsync, gatechecks, github, guardrails, hygiene, localci, product, signatures, skills, structure
 from .config import setting
 from .core import (
     FILE_SURFACE_KINDS,
@@ -157,6 +157,18 @@ def budgets(context) -> list[str]:
        blocks=True, reason="Untested workflow shell broke CI repeatedly; the repoctl ci commands are tested locally.")
 def workflow_length(context) -> list[str]:
     return hygiene.workflow_errors(context.root, context.files)
+
+
+@check("architecture-boundaries", "Imports respect project.toml [architecture] layer boundaries and acyclic roots; on every change",
+       blocks=True, reason="Architectural boundaries in prose erode across agent sessions; checked import rules fail in milliseconds with the root-cause fix.")
+def architecture_boundaries(context) -> list[str]:
+    return depgraph.boundary_findings(context.root, context.project, context.files)
+
+
+@check("project-guardrails", "Project-declared [[guardrails.ban]] patterns stay absent outside allow paths; turn repeated corrections into checks",
+       blocks=True, reason="Prose rules in AGENTS.md get skipped or rationalized away; declarative checks catch repeated anti-patterns deterministically.")
+def project_guardrails(context) -> list[str]:
+    return guardrails.ban_findings(context.root, context.project, context.files)
 
 
 @check("local-ci-map", "Every workflow job is mapped in [ci.local] or declared not_local, and reviewed digests are "
@@ -341,6 +353,24 @@ def pin_drift(context) -> list[str]:
 def change_coupling(context) -> list[str]:
     from .coupling import coupling_findings
     return coupling_findings(context.root)
+
+
+@check("bar-lowering", "Newly added diff lines that suppress lint/types, skip tests, or swallow errors without a reason",
+       blocks=False)
+def bar_lowering(context) -> list[str]:
+    return guardrails.bar_lowering_findings(context.root)
+
+
+@check("revert-rate", "Recent git history revert ratio; elevated reverts signal missing deterministic checks",
+       blocks=False)
+def revert_rate(context) -> list[str]:
+    return guardrails.revert_rate_findings(context.root)
+
+
+@check("adr-ratio", "Product LOC per ADR in docs/adr/; warn when non-obvious decisions fall behind code growth",
+       blocks=False)
+def adr_ratio(context) -> list[str]:
+    return guardrails.adr_ratio_findings(context.root, context.project, context.files)
 
 
 @check("kit-updates", "Template fixes not yet merged into this project, or a template that moved on; run make kit-update",

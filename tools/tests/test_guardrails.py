@@ -1,0 +1,133 @@
+"""Tests for declarative project guardrails, diff bar-lowering scan, and outcome metrics."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+
+from kit import guardrails  # noqa: E402
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True)
+
+
+class GuardrailsTests(unittest.TestCase):
+    def _write(self, root: Path, rel: str, content: str) -> None:
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+
+    def test_ban_rules_enforce_paths_and_allow_exemptions(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", """
+schema = 1
+name = "demo"
+kind = "app"
+
+[[guardrails.ban]]
+id = "no-use-effect"
+pattern = '\\buseEffect\\s*\\('
+paths = ["src/**"]
+allow = ["src/framework/**"]
+message = "Derive state during render or use a framework hook in src/framework/."
+""")
+            self._write(root, "src/app/Page.tsx", "export function Page() { useEffect(() => {}, []); }\n")
+            self._write(root, "src/framework/hook.ts", "export const ok = () => useEffect(() => {});\n")
+            files = ["project.toml", "src/app/Page.tsx", "src/framework/hook.ts"]
+            findings = guardrails.ban_findings(root, files=files)
+            self.assertEqual(len(findings), 1, findings)
+            self.assertIn("src/app/Page.tsx:1 [no-use-effect]:", findings[0])
+
+    def test_invalid_ban_regex_is_a_finding_not_a_crash(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", """
+schema = 1
+name = "demo"
+kind = "app"
+
+[[guardrails.ban]]
+id = "broken"
+pattern = "[unclosed"
+message = "fix it"
+""")
+            findings = guardrails.ban_findings(root, files=["project.toml"])
+            self.assertEqual(len(findings), 1)
+            self.assertIn("invalid regex", findings[0])
+
+    def test_bar_lowering_flags_only_new_unexplained_shortcuts_in_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _git(root, "init", "-b", "main")
+            _git(root, "config", "user.email", "t@example.com")
+            _git(root, "config", "user.name", "Tester")
+            self._write(root, "project.toml", 'schema = 1\nname = "demo"\nkind = "app"\n[repository]\ndefault_branch = "main"\n')
+            self._write(root, "app.py", "x = 1  # noqa\n")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+            _git(root, "checkout", "-b", "feat/test")
+            # Legacy noqa on line 1 stays untouched; add one unexplained noqa, one justified noqa, one skipped test
+            self._write(root, "app.py",
+                        "x = 1  # noqa\n"
+                        "y = 2  # noqa: E501\n"
+                        "z = 3  # noqa: BLE001 - intentional fallback\n"
+                        "@unittest.skip('later')\n"
+                        "def test_x(): pass\n")
+            findings = guardrails.bar_lowering_findings(root, base="main")
+            self.assertEqual(len(findings), 2, findings)
+            self.assertTrue(any("app.py:2" in f and "noqa" in f for f in findings), findings)
+            self.assertTrue(any("app.py:4" in f and "skipped test" in f for f in findings), findings)
+
+    def test_revert_rate_flags_elevated_reverts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _git(root, "init", "-b", "main")
+            _git(root, "config", "user.email", "t@example.com")
+            _git(root, "config", "user.name", "Tester")
+            for idx in range(10):
+                self._write(root, "a.txt", f"{idx}\n")
+                _git(root, "add", "a.txt")
+                msg = f'Revert "bad change {idx}"' if idx < 3 else f"feat: good {idx}"
+                _git(root, "commit", "-m", msg)
+            findings = guardrails.revert_rate_findings(root)
+            self.assertEqual(len(findings), 1)
+            self.assertIn("30.0%", findings[0])
+
+    def test_adr_ratio_warns_only_for_large_product_surfaces(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", """
+schema = 1
+name = "demo"
+kind = "app"
+
+[[surfaces]]
+id = "api"
+path = "src"
+kind = "code"
+status = "active"
+owner = "team"
+quality_oracle = "tests"
+verification = [["true"]]
+""")
+            self._write(root, "src/big.py", "\n".join(f"x_{i} = {i}" for i in range(60)) + "\n")
+            files = ["project.toml", "src/big.py"]
+            # Warn threshold lowered to 50 for fast test
+            findings = guardrails.adr_ratio_findings(root, files=files, warn_ratio=50)
+            self.assertEqual(len(findings), 1)
+            self.assertIn("0 ADRs", findings[0])
+            self._write(root, "docs/adr/0001-arch.md", "# Decision\n")
+            self._write(root, "docs/adr/0002-db.md", "# Decision 2\n")
+            self.assertEqual(guardrails.adr_ratio_findings(root, files=files + ["docs/adr/0001-arch.md", "docs/adr/0002-db.md"], warn_ratio=50), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,6 @@
 # Operations and incident loop
 
-<!-- index: operate | Failure loop and error ledger rules | A bug, outage, flaky test, or operational failure occurs. -->
+<!-- index: operate | Failure loop, read-only prod grounding, and error ledger rules | A bug, outage, flaky test, or operational failure occurs. -->
 <!-- covers: tools/kit/signatures.py -->
 
 This repository treats an operational failure as evidence, not as an instruction
@@ -56,6 +56,10 @@ recognised instead of re-diagnosed.
   exports into issues, logs, or handoffs.
 - Do not run destructive provider/database operations against production without
   an explicit scope, backup/rollback plan, and authorized operator.
+- **Read-only production grounding:** give diagnostic agents strictly read-only
+  access to production logs, metrics, or a scoped read-only DB role/replica —
+  never write credentials. Grounding bug hunts and features in real usage data
+  beats guessing while keeping production mutations impossible.
 - Treat restart, redeploy, and “clear cache” as hypotheses until the underlying
   state transition is observed.
 - A green local test does not prove deployment, provider propagation, hardware,

@@ -20,11 +20,16 @@ Scale the setup to the kickoff tier: a `prototype` needs steps 1 to 5; a
    Studio template). Verify the current command and version with Context7 or the
    `researcher` role first. Keep generated defaults unless the decision record
    says otherwise.
-2. **Strictness on:** strict type checking (TypeScript `strict`, Dart analysis,
-   Swift warnings as errors), one formatter, one linter, no warnings in CI.
-3. **Tests at three levels:** a unit test runner, one end-to-end smoke test of
+2. **Strictness and boundaries on:** strict type checking (TypeScript `strict`,
+   Dart analysis, Swift warnings as errors), one formatter, one linter, no
+   warnings in CI. Declare `[architecture]` (`acyclic` roots and
+   `[[architecture.rules]]` layer boundaries) and initial `[[guardrails.ban]]`
+   footgun rules in `project.toml` so `make check` enforces structure from day one.
+3. **Tests and feature map:** a unit test runner, one end-to-end smoke test of
    the walking skeleton (Playwright for web, Maestro or Detox for mobile, XCUITest
-   for native), and the screenshot review from `ux-quality`.
+   for native), the screenshot review from `ux-quality`, and for UI apps a concise
+   user-facing Feature Map (`docs/product/feature-map.md`) plus reusable
+   verification CLI commands.
 4. **Declare the surface** in `project.toml`: `verification` runs typecheck,
    lint, and tests from the surface's `path` (so `Streak.xcodeproj`, not
    `Streak/Streak.xcodeproj`), and must pass under `make verify`; `garden` runs a dead-code finder (knip for JS/TS, vulture for

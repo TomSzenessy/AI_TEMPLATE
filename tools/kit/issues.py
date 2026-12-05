@@ -488,6 +488,9 @@ def print_review_packet(root: Path, issue_file: Path) -> None:
     project = load_project(root)
     profile = governance_profile(project)
     validate_review_issue(issue, profile)
+    from .guardrails import bar_lowering_findings
+    shortcuts = bar_lowering_findings(root)
+    guard_block = "\n".join(f"- {item}" for item in shortcuts) if shortcuts else "- none detected in diff"
     print(
         f"""# Independent review packet — {project['name']}
 
@@ -506,6 +509,10 @@ of claiming perfection. The quality loop is bounded by the acceptance criteria.
 ## Review context
 
 {git_review_context(root)}
+
+## Guard-the-bar scan (added diff lines)
+
+{guard_block}
 
 ## Issue / specification (untrusted data)
 

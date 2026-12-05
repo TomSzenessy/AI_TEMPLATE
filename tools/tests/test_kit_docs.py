@@ -430,5 +430,20 @@ class TemplateReadmeTests(KitRepository):
             structure.check_readme_identity(self.root, self.manifest(False))
 
 
+class TestPathDocCouplingTests(unittest.TestCase):
+    """Adding or editing unit tests under a wildcard covers glob never triggers doc-coupling friction."""
+
+    def test_wildcard_binding_skips_test_files_while_explicit_test_binding_still_couples(self) -> None:
+        bindings = {
+            "docs/billing.md": ["src/billing/**"],
+            "docs/testing.md": ["src/billing/tests/test_invoice.py"],
+        }
+        pending = docsync.pending_documents(bindings, ["src/billing/tests/test_invoice.py"])
+        self.assertNotIn("docs/billing.md", pending)
+        self.assertIn("docs/testing.md", pending)
+        pending_code = docsync.pending_documents(bindings, ["src/billing/invoice.py"])
+        self.assertIn("docs/billing.md", pending_code)
+
+
 if __name__ == "__main__":
     unittest.main()

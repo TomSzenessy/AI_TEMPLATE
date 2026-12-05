@@ -31,9 +31,15 @@ A document declares what it describes with one comment near its top, such as
   files it includes, such as `kit.mk` after `make adopt`), so subprojects and
   trial seeds keep their own targets.
 
-Bind documents that explain behavior (architecture, module cards, runbooks, API
-notes). Pure policy documents need no binding. Staleness needs full history:
-CI checks out with `fetch-depth: 0`, and shallow clones skip it.
+Bind documents that explain non-obvious behavior (architecture, module cards,
+runbooks, API notes). Prefer deterministic checks (`[architecture]`,
+`[[guardrails.ban]]`, types, tests) over prose rules: humans rarely read long
+docs, and stale prose misleads agents. Broad wildcard globs (`src/**`,
+`.agents/skills/**`) skip test-only files (`tests/`, `test_*.py`, `*.test.*`,
+`*.spec.*`) during `doc-coupling` and `stale-docs` so adding regression tests
+never forces ceremonial doc edits; an explicit test binding still couples.
+Pure policy documents need no binding. Staleness needs full history: CI checks
+out with `fetch-depth: 0`, and shallow clones skip it.
 
 This page owns the rules a binding carries. The gates that enforce them — when
 `make check` blocks, what the commit gate and `make done` judge — are in

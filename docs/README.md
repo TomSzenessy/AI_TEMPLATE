@@ -39,11 +39,11 @@ itself and this table cannot drift. Edit the line in the document, not here.
 | [`delegation.md`](./delegation.md) | Briefs, returns, verdicts | Work needs separate context or independence. |
 | [`experiments.md`](./experiments.md) | Measured goals: true objective, evaluation ladder, local lab, experiment ledger | A goal is a measured score or metric, or real evaluations are slow, costly, or limited |
 | [`generated-files.md`](./generated-files.md) | Derived files, host adapters, and generated blocks | A generated file looks wrong, or a new agent host is added. |
-| [`hygiene.md`](./hygiene.md) | Deprecation markers, orphan files, change coupling, and product guardrails | Code or files look stale, duplicated, or ownerless. |
+| [`hygiene.md`](./hygiene.md) | Deprecation markers, orphan files, change coupling, dependency graph, and guardrails | Code or files look stale, duplicated, or violate boundaries. |
 | [`kit-update.md`](./kit-update.md) | The kit lock, make kit-update, and the golden-path test | A kit fix must reach projects, or a project updates from the template. |
-| [`local-ci.md`](./local-ci.md) | Local execution of the workflow jobs: groups, skips, digests, the push protocol, and what a local pass does not prove | The next step is a push, Actions is metered or blocked, or a workflow job must be reproduced locally. |
-| [`operations.md`](./operations.md) | Failure loop and error ledger rules | A bug, outage, flaky test, or operational failure occurs. |
-| [`orchestration.md`](./orchestration.md) | How OctoPush hands issues to agents here: profiles, skills, labels and merge rules | Several agents work on this repository at once, or a task got the wrong instructions. |
+| [`local-ci.md`](./local-ci.md) | Local workflow jobs, groups, caching, digests, push protocol | Pushing, reproducing CI locally, or Actions is metered. |
+| [`operations.md`](./operations.md) | Failure loop, read-only prod grounding, and error ledger rules | A bug, outage, flaky test, or operational failure occurs. |
+| [`orchestration.md`](./orchestration.md) | OctoPush agent profiles, skills, labels, merge rules | Multiple agents run via an external orchestrator. |
 | [`production.md`](./production.md) | Production evidence and release boundary | A real project is being prepared for deployment or release. |
 | [`self-healing.md`](./self-healing.md) | When a check may block, lifecycle hooks, failure output, ceremony by risk, and the gardener | A check fails, a gate blocks, or the kit itself changes. |
 | [`verification.md`](./verification.md) | Evidence, quality loop | Substantial work before implementation; review or quality claim. |
@@ -58,7 +58,7 @@ itself and this table cannot drift. Edit the line in the document, not here.
 | [`../SECURITY.md`](../SECURITY.md) | Vulnerability disclosure and security contact | A vulnerability or security-sensitive change is involved. |
 | [`../.security/threat-model.md`](../.security/threat-model.md) | STRIDE threat model and accepted trust boundaries | A security-sensitive tool, CI path, or agent permission is reviewed. |
 | [`engineering.md`](./engineering.md) | Modular design, single source of truth, dependency, cleanup rules | Code changed, refactored, or reviewed; deep modules. |
-| [`model-integration.md`](./model-integration.md) | Confining a language model inside a product: code decides, the model reads and writes, votes, grounding, shadow mode, measured confidence | code calls a model at runtime or model output reaches a decision |
+| [`model-integration.md`](./model-integration.md) | Confining runtime models: code decides, votes, grounding, shadow mode | Code calls a model at runtime or acts on model output. |
 | [`security.md`](./security.md) | Secure implementation baseline | Auth, secrets, CI, dependencies, deployment, or untrusted input changes. |
 | [`architecture/README.md`](./architecture/README.md) | Current structure, seams, kit module map, and design rules | Adding a surface, changing dependencies, or locating ownership. |
 

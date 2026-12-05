@@ -38,10 +38,15 @@ verification, prints a `make next` reminder, and fails at public launch).
 
 ## Change discipline
 
-- Make the smallest change that satisfies the issue; avoid opportunistic
-  refactors, speculative abstractions, and broad formatting churn. Aim for
-  about 100 changed lines, split before 1000, and never mix a refactor with a
-  behavior change.
+- Make the smallest, obvious, practical change (80/20) that satisfies the issue;
+  resist over-engineering, speculative abstractions, and dozens of mirror tests
+  for a trivial fix. Aim for about 100 changed lines, split before 1000, and
+  never mix a refactor with a behavior change.
+- **Turn corrections into checks (inverse pyramid):** when an anti-pattern or
+  nuance-heavy footgun causes bugs, eliminate it first via API/directory layout,
+  then via `[architecture]` / `[[guardrails.ban]]` / lint / tests (with root-cause
+  error messages), and clean up old occurrences so future agents do not copy the
+  weed. Add prose rules only for judgment calls.
 - **Parallel-agent hygiene:** keep files small enough that parallel branches
   rarely collide (around 400 lines is a good point to split), and centralize
   environment reads and AI model IDs in config modules.
@@ -53,8 +58,12 @@ verification, prints a `make next` reminder, and fails at public launch).
 - Validate at boundaries; make invalid states fail early and clearly.
 - Prefer structured logs/metrics with stable context; redact secrets and
   personal data before they reach durable logs.
-- Comments explain why a non-obvious constraint exists. Code and names explain
-  ordinary what.
+- **No excuse comments:** comments explain why a non-obvious constraint exists,
+  never why a workaround or deferred root-cause fix was left behind. Code,
+  names, and lint rules explain ordinary rules.
+- **Agent-operable surfaces:** expose diagnostics, health checks, and repeatable
+  verification via clean CLI commands where practical so agents verify state
+  deterministically instead of improvising scripts.
 - Delete dead code only after tracing callers, generated artifacts, deployment
   paths, and documentation. File residual cleanup as an issue when it is
   independent.

@@ -224,12 +224,13 @@ def ci_status(root: Path, args) -> int:
     return 1 if state == "red" else 0
 
 
-@command("ci-local", "Run every locally reproducible workflow job on this exact tree before a push "
-         "(PASS/FAIL/SKIP; repoctl exits 3 when incomplete)", group="when-needed",
-         usage='make ci-local [GROUP="verify"] [CHECK=1|LIST=1|PLAN=1|BLESS=1] [ALLOW_SKIP=1] [SLOW=1] [DIRTY=1]',
+@command("ci-local", "Run locally reproducible workflow jobs on this exact tree (reuses clean-tree passes; FRESH=1 reruns)", group="when-needed",
+         usage='make ci-local [GROUP="verify"] [CHANGED=1] [FRESH=1] [CHECK=1|LIST=1|PLAN=1|BLESS=1] [ALLOW_SKIP=1] [SLOW=1] [DIRTY=1]',
          args=(
     arg("--group", default="", var="GROUP",
         help="only these groups (space- or comma-separated); default runs every mapped job"),
+    arg("--changed", action="store_true", var="CHANGED", help="run only jobs whose paths match this branch's diff (fast loop)"),
+    arg("--fresh", action="store_true", var="FRESH", help="ignore cached clean-tree passes and rerun selected jobs"),
     arg("--check", action="store_true", var="CHECK", help="validate the manifest against the workflows; run nothing"),
     arg("--list", action="store_true", dest="list_jobs", var="LIST", help="print the plan without running"),
     arg("--plan", action="store_true", dest="plan_only", var="PLAN", help="print the plan and each job's resolved state"),
@@ -242,7 +243,19 @@ def ci_status(root: Path, args) -> int:
 def ci_local(root: Path, args) -> int:
     return localci.run(root, localci.Options(
         group=args.group, check=args.check, list_jobs=args.list_jobs, plan_only=args.plan_only,
-        bless=args.bless, allow_skip=args.allow_skip, slow=args.slow, dirty=args.dirty, guard=args.guard))
+        bless=args.bless, allow_skip=args.allow_skip, slow=args.slow, dirty=args.dirty,
+        guard=args.guard, fresh=args.fresh, changed=args.changed))
+
+
+@command("graph", "Show the module dependency graph, blast radius for TARGET, or a Mermaid diagram (FORMAT=mermaid)",
+         group="when-needed", usage='make graph [TARGET="src/core"] [FORMAT=text|mermaid]',
+         args=(
+    arg("--target", default="", var="TARGET", help="file or directory to inspect imports and reverse importers (blast radius)"),
+    arg("--format", default="text", choices=["text", "mermaid"], var="FORMAT", help="output format: text or mermaid"),
+))
+def graph_command(root: Path, args) -> None:
+    from .depgraph import render_graph
+    print(render_graph(root, target=args.target, fmt=args.format))
 
 
 @command("ci-doctor", "Show the tools each local CI job needs, the detected versions, and the declared minimums",

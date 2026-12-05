@@ -95,6 +95,26 @@ local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment
 ".agents/agents/*.md" = 3000
 ".agents/skills/*/SKILL.md" = 8000
 
+[architecture]
+# Deterministic dependency graph and layer boundaries (`make check` and `make graph`).
+# Turn recurring structural rules into checked boundaries with root-cause fix messages.
+acyclic = ["tools/kit"]
+acyclic_exempt_lazy = ["tools/kit/commands.py"]
+# [[architecture.rules]]
+# from = "src/ui/**"
+# forbid = "src/server/**"
+# allow = ["src/ui/bridge/**"]
+# reason = "UI must not import server internals; call the typed contract in src/shared/ instead."
+
+# [guardrails]
+# Turn repeated agent corrections into deterministic checks instead of prose rules (`make check`).
+# [[guardrails.ban]]
+# id = "no-use-effect"
+# pattern = '\buseEffect\s*\('
+# paths = ["src/app/**"]
+# allow = ["src/framework/**"]
+# message = "Do not use useEffect in product code; derive state during render or use a framework hook."
+
 [risk]
 # Ceremony tiers for `make risk` (first match wins, high before low; the rest
 # is normal). Tune per project; never widen low to dodge a gate.

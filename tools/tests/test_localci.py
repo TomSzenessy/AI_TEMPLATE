@@ -601,5 +601,33 @@ class TemplateManifestTests(unittest.TestCase):
         self.assertLess(len(block.splitlines()), workflows / 2)
 
 
+class LocalCiCachingAndChangedTests(LocalCIBase):
+    """Tree-hash caching avoids redundant reruns on an identical tree; CHANGED=1 stays partial."""
+
+    def test_clean_tree_reuses_passing_job_and_fresh_reruns(self) -> None:
+        code, first = self.run_ci()
+        self.assertEqual(code, 0, first)
+        self.assertNotIn("CACHED", first)
+        code, second = self.run_ci()
+        self.assertEqual(code, 0, second)
+        self.assertIn("CACHED", second)
+        code, fresh = self.run_ci(fresh=True)
+        self.assertEqual(code, 0, fresh)
+        self.assertNotIn("CACHED", fresh)
+
+    def test_changed_filters_by_paths_and_marks_run_partial_for_guard(self) -> None:
+        two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish") + 'paths = ["frontend/**"]\n'
+        self.write_manifest(manifest(two_jobs, guard=True))
+        self.git("checkout", "-b", "feat/backend")
+        self.write("backend/app.py", "x = 1\n")
+        self.commit("backend change")
+        code, out = self.run_ci(changed=True)
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.last_run().get("partial"))
+        guard_code, guard_out = self.run_guard()
+        self.assertNotEqual(guard_code, 0)
+        self.assertIn("partial", guard_out)
+
+
 if __name__ == "__main__":
     unittest.main()

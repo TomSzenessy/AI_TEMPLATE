@@ -30,7 +30,8 @@ it is right):
 - Missing pieces? `make review-packet ISSUE_FILE=<path>` builds the packet.
 
 Do not review your own large diff inline: it burns your context, and you cannot
-falsify your own work. Delegate, read the return block,
+falsify your own work. Prefer a **different frontier model family** for the
+critic when available. Delegate, read the return block,
 act on `Blockers`, record per delegation.md. A reviewer never spawns reviewers
 and never edits; it returns findings.
 
@@ -115,11 +116,11 @@ Applies to a critic return, a human comment, or an external bot.
 2. **Clear up the unclear first.** If any item is ambiguous, ask about it
    before implementing anything; items interact, partial understanding gives
    wrong work. "Understand 1, 2, 3, 6. Need clarification on 4 and 5."
-3. **Verify each item against this repo**: reproduce the bug or read the code.
-   Is it correct here? Does it break something? Why is it written this way
-   (`git log -p`, `make where`)? Does the reviewer lack context? Does it
-   conflict with a recorded decision in an issue or ADR? Cannot verify:
-   say so and ask.
+3. **Verify each item against this repo (zero-cost triage):** reproduce the bug
+   or read the code. Judge which findings are real and worth fixing *assuming
+   implementation cost is near zero (minutes)* — never defer a real defect by
+   citing human-scale effort ("would take two weeks"). Check if it conflicts
+   with a recorded decision in an issue or ADR; cannot verify: say so and ask.
 4. **Push back with evidence** (a test, a `path:line`, a command output)
    when it is wrong, breaks behavior, or is unused ("grep finds no callers;
    remove instead of extending?"). Architectural conflict: escalate to the
@@ -137,14 +138,10 @@ response.
 
 | Excuse | Reality |
 |---|---|
-| "The reviewer is probably right, just do it" | Unverified changes add bugs; check first. |
-| "Implement the clear ones, ask about the rest later" | Unclear items can change the clear ones. |
-| "Its tests passed, so the feedback is moot" | Passing proves what ran, not what was missed. |
-| "I will review my own diff, it is small" | Same blind spots as the author; use the critic at high risk. |
-| "Add the proper version it suggests" | Check use first; unused code stays unbuilt. |
+| "Probably right, just do it" | Unverified edits add bugs; check first. |
+| "Do clear ones, ask later" | Unclear items can change clear ones. |
+| "Tests passed, so moot" | Passing proves what ran, not what was missed. |
+| "Small diff, I'll self-review" | Same blind spots; use `critic` at high risk. |
+| "Add the full version suggested" | Check real callers first; keep it minimal. |
 
-Ponytail (`make upstream ID=ponytail-lazy-senior`): a smallest-change
-discipline plus a ranked audit and a shortcut-debt ledger. Pull its
-`ponytail-audit` file when a review keeps finding over-built code.
-
-Addy agent-skills (`make upstream ID=addyosmani-agent-skills`): long security, performance, accessibility and testing checklists. Pull the one whose axis the diff changes (auth, a hot path, UI, test strategy); skip axes the diff does not touch.
+Ponytail (`make upstream ID=ponytail-lazy-senior`): minimal-diff audit when code is over-built. Addy (`make upstream ID=addyosmani-agent-skills`): pull only the axis the diff touches.

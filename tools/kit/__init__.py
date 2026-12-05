@@ -15,7 +15,7 @@ local):
   bootstrap, adopt, kitupdate
 - guided intake: guided (shared questions, pure plan, consent-gated apply;
   docs/ADAPTATION.md)
-- self-healing: docmeta, docsync, hygiene, reachability, coupling, signatures,
+- self-healing: docmeta, docsync, hygiene, reachability, coupling, depgraph, guardrails, signatures,
   adapters, derive, scaffold, navigate, risk, session, garden, capabilities,
   evals, trial, semantic, semantic_inventory, semantic_transport, upstream
 - product driver: product, uireview (docs/building.md)

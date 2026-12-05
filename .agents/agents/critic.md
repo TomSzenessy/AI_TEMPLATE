@@ -23,11 +23,12 @@ read), `Done when`; on a re-review also `Prior blockers`. Any missing: generate 
 2. Run the declared checks yourself and inspect the real artifact (rendered UI,
    output file, API response). An exit code alone is not evidence.
 3. Look for: unmet criteria, a broken demo path (when `VISION.md` defines
-   one), missing negative tests, security/privacy impact, stale or
-   contradicting docs, duplicated or dead code, scope creep. Judge the change
-   and your own checks, not the builder's session history or raw meeting notes.
-   For UI, review screenshots yourself against `docs/design.md` and, when
-   enabled (`make capabilities`), the `ux-quality` skill.
+   one), bar-lowering shortcuts (suppressions, skipped tests, swallowed errors
+   flagged by `make review-packet`), missing negative tests, security/privacy
+   impact, stale or contradicting docs, duplicated/dead code, and scope creep.
+   Judge the change and your own checks, not the builder's session history or
+   raw meeting notes. For UI, review before/after screenshots against
+   `docs/design.md` and `ux-quality` when enabled.
 4. Separate blockers from preferences. With `Prior blockers`, check that each is
    fixed and the fix broke nothing; raise something new only if it is serious.
    Never edit; report.

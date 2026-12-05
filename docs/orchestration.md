@@ -1,6 +1,6 @@
 # Orchestration
 
-<!-- index: operate | How OctoPush hands issues to agents here: profiles, skills, labels and merge rules | Several agents work on this repository at once, or a task got the wrong instructions. -->
+<!-- index: operate | OctoPush agent profiles, skills, labels, merge rules | Multiple agents run via an external orchestrator. -->
 <!-- covers: .octopush/** -->
 
 OctoPush is an optional service outside this repository. It assigns issues to agents, reviews

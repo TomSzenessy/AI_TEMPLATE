@@ -75,7 +75,7 @@ returns `None`), without another value reader or a guessed branch:
 | OpenAI-compatible embeddings transport (standard library only, behind `.embed`) | `semantic_transport` | [`../capabilities.md`](../capabilities.md) |
 | Pinned upstream records: file index, drift check, notice coverage | `upstream` | [`../resources.md`](../resources.md#upstream-records) |
 | Doc-code bindings and staleness | `docmeta`, `docsync` | [`../bindings.md`](../bindings.md) |
-| Markers, orphan files, change coupling | `hygiene`, `reachability`, `coupling` | [`../hygiene.md`](../hygiene.md) |
+| Markers, orphan files, change coupling, dependency graph, project guardrails | `hygiene`, `reachability`, `coupling`, `depgraph`, `guardrails` | [`../hygiene.md`](../hygiene.md) |
 | Derived files and host adapters | `derive`, `adapters` | [`../generated-files.md`](../generated-files.md) |
 | Capability mechanics, scaffolding, configuration | `capabilities`, `scaffold`, `config` | [`../capabilities.md`](../capabilities.md) |
 | Kit updates, the kit lock, and the golden-path test | `kitlock`, `kitupdate` | [`../kit-update.md`](../kit-update.md) |
@@ -101,9 +101,12 @@ files as owned, so neither re-derives the rule.
   hard to reverse, surprising without context, and based on a real trade-off.
 - Put live work and status in GitHub Issues. Do not add a roadmap matrix here.
 - Update the manifest, this map, and affected verification in the same change.
-- At scale, enforce boundaries mechanically: declare an import or dependency
-  rule checker (import-linter, dependency-cruiser, or a language equivalent)
-  as a surface verification command so layering cannot erode silently.
+- Enforce boundaries mechanically from day one: declare `acyclic` roots and
+  `[[architecture.rules]]` (forbidden cross-layer imports with a root-cause
+  `reason` message) in `project.toml [architecture]` so `make check` blocks
+  layering erosion in milliseconds and `make graph [TARGET=<path>]` shows
+  blast radius or a Mermaid diagram (`FORMAT=mermaid`). Add ecosystem tools
+  (import-linter, dependency-cruiser) when deeper language rules are needed.
 - Give every non-trivial module a short card (purpose, public interface,
   invariants, owner, performance budget) bound with `<!-- covers: -->`, so
   agents load the card instead of the implementation.
