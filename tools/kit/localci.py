@@ -655,7 +655,7 @@ def run(root: Path, options: Options) -> int:
     (root / STATE_DIR).mkdir(parents=True, exist_ok=True)
     (root / STATE_DIR / LAST_RUN).write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     if not dirty:
-        updated_cache = set(cached)
+        updated_cache = _cached_passing(root, tree) if options.fresh else set(cached)
         for item in records:
             if item.get("state") == PASS:
                 updated_cache.add((str(item["workflow"]), str(item["job"]), str(item.get("digest", ""))))
