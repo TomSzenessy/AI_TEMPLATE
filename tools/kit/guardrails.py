@@ -148,7 +148,11 @@ def bar_lowering_findings(root: Path, base: str | None = None) -> list[str]:
         return []
     project = load_project(root)
     target_base = base or default_branch(project)
-    merge_base = (git(root, "merge-base", "HEAD", target_base) or "").strip()
+    merge_base = ""
+    if base is None:
+        merge_base = (git(root, "merge-base", "HEAD", f"origin/{target_base}") or "").strip()
+    if not merge_base:
+        merge_base = (git(root, "merge-base", "HEAD", target_base) or "").strip()
     diff_range = merge_base if merge_base else "HEAD"
     diff_text = git(root, "diff", "--no-color", "-U0", diff_range, timeout=30) or ""
     if not diff_text:
@@ -214,9 +218,10 @@ def adr_ratio_findings(
         if not rel_path.endswith(CODE_EXTENSIONS) or TEST_PATH.search(rel_path):
             continue
         if not any(
-            rel_path == prefix or rel_path.startswith(prefix.rstrip("/") + "/")
+            prefix in {"", "."}
+            or rel_path == prefix
+            or rel_path.startswith(prefix.rstrip("/") + "/")
             for prefix in owned_prefixes
-            if prefix not in {"", "."}
         ):
             continue
         text = read_text_file(root, rel_path)

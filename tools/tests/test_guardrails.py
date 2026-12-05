@@ -9,9 +9,12 @@ import unittest
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
+ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from kit import guardrails  # noqa: E402
+from fixtures import template_only  # noqa: E402 - test adds fixtures/ to sys.path first
+from kit import guardrails  # noqa: E402 - test adds tools/ to sys.path first
 
 
 def _git(root: Path, *args: str) -> None:
@@ -127,6 +130,10 @@ verification = [["true"]]
             self._write(root, "docs/adr/0001-arch.md", "# Decision\n")
             self._write(root, "docs/adr/0002-db.md", "# Decision 2\n")
             self.assertEqual(guardrails.adr_ratio_findings(root, files=files + ["docs/adr/0001-arch.md", "docs/adr/0002-db.md"], warn_ratio=50), [])
+
+    @template_only
+    def test_template_branch_has_no_bar_lowering_shortcuts(self) -> None:
+        self.assertEqual(guardrails.bar_lowering_findings(ROOT), [])
 
 
 if __name__ == "__main__":

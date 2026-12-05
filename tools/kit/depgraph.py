@@ -32,8 +32,9 @@ RS_EXT = (".rs",)
 SOURCE_EXT = PY_EXT + JS_EXT + GO_EXT + RS_EXT
 
 JS_IMPORT = re.compile(
-    r"""(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]"""
-    r"""|\b(?:require|import)\s*\(\s*['"]([^'"]+)['"]\s*\)"""
+    r"""(?:import|export)\s+(?:[^;]*?\s+from\s+)?['"]([^'"]+)['"]"""
+    r"""|\b(?:require|import)\s*\(\s*['"]([^'"]+)['"]\s*\)""",
+    re.DOTALL,
 )
 GO_IMPORT_SINGLE = re.compile(r'^\s*import\s+(?:[A-Za-z_.]+\s+)?"([^"]+)"')
 GO_IMPORT_ITEM = re.compile(r'^\s*(?:[A-Za-z_.]+\s+)?"([^"]+)"')
@@ -41,20 +42,23 @@ RS_USE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+(crate|super)::([A-Za-z
 RS_MOD = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z0-9_]+)\s*;")
 
 
-def _strip_js_comments(line: str, in_block: bool) -> tuple[str, bool]:
-    """Remove // and /* */ comments while preserving string literals roughly enough for imports."""
+def _strip_js_comments_file(text: str) -> str:
+    """Remove // and /* */ comments across a JS/TS file while preserving line numbers."""
     out: list[str] = []
     i = 0
-    n = len(line)
+    n = len(text)
+    in_block = False
     quote = ""
     while i < n:
-        ch = line[i]
-        nxt = line[i + 1] if i + 1 < n else ""
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
         if in_block:
             if ch == "*" and nxt == "/":
                 in_block = False
                 i += 2
             else:
+                if ch == "\n":
+                    out.append("\n")
                 i += 1
             continue
         if quote:
@@ -72,21 +76,28 @@ def _strip_js_comments(line: str, in_block: bool) -> tuple[str, bool]:
             out.append(ch)
             i += 1
         elif ch == "/" and nxt == "/":
-            break
+            i += 2
+            while i < n and text[i] != "\n":
+                i += 1
         elif ch == "/" and nxt == "*":
             in_block = True
             i += 2
         else:
             out.append(ch)
             i += 1
-    return "".join(out), in_block
+    return "".join(out)
 
 
 def _resolve_python_target(rel_path: str, module: str | None, level: int, names: list[str], file_set: set[str]) -> list[str]:
-    """Resolve a Python import statement to matching repository file(s)."""
+    """Resolve a Python import statement to matching repository file(s).
+
+    When `from pkg import sub` imports a child submodule of a package that also
+    has `pkg/__init__.py`, resolve `pkg/sub.py` first so boundary and cycle
+    rules see the actual target module rather than stopping at `__init__.py`.
+    """
     hits: list[str] = []
     parts = rel_path.split("/")
-    pkg_dir = parts[:-1]  # directory containing this file
+    pkg_dir = parts[:-1]
 
     def lookup(mod_parts: list[str]) -> str | None:
         if not mod_parts:
@@ -97,52 +108,53 @@ def _resolve_python_target(rel_path: str, module: str | None, level: int, names:
                 return candidate
         return None
 
+    def resolve_from(mod_parts: list[str]) -> list[str]:
+        found_children: list[str] = []
+        unresolved_name = False
+        for name in names:
+            if name == "*":
+                unresolved_name = True
+                continue
+            child = lookup(mod_parts + [name])
+            if child:
+                found_children.append(child)
+            else:
+                unresolved_name = True
+        parent = lookup(mod_parts)
+        if found_children:
+            if unresolved_name and parent and parent not in found_children:
+                found_children.append(parent)
+            return found_children
+        return [parent] if parent else []
+
     if level > 0:
         up = level - 1
         if up > len(pkg_dir):
             return []
         anchor = pkg_dir[: len(pkg_dir) - up] if up else list(pkg_dir)
         if module:
-            mod_parts = anchor + module.split(".")
-            found = lookup(mod_parts)
-            if found:
-                hits.append(found)
-            else:
-                # Could be `from .sub import mod` where sub is a package dir
-                for name in names:
-                    if name != "*":
-                        child = lookup(mod_parts + [name])
-                        if child:
-                            hits.append(child)
-        else:
-            for name in names:
-                if name != "*":
-                    found = lookup(anchor + [name])
-                    if found:
-                        hits.append(found)
+            return resolve_from(anchor + module.split("."))
+        for name in names:
+            if name != "*":
+                found = lookup(anchor + [name])
+                if found:
+                    hits.append(found)
         return hits
 
     if not module:
         return []
     mod_parts = module.split(".")
-    # Try direct from repo root, and also anchored under top-level source dirs (e.g., src/, tools/)
     prefixes: list[list[str]] = [[]]
     if pkg_dir:
         prefixes.append([pkg_dir[0]])
         if len(pkg_dir) >= 2:
             prefixes.append(pkg_dir[:2])
     for prefix in prefixes:
-        found = lookup(prefix + mod_parts)
-        if found:
-            hits.append(found)
-            return hits
-        for name in names:
-            if name != "*":
-                child = lookup(prefix + mod_parts + [name])
-                if child:
-                    hits.append(child)
-        if hits:
-            return hits
+        resolved = resolve_from(prefix + mod_parts) if names else (
+            [p] if (p := lookup(prefix + mod_parts)) else []
+        )
+        if resolved:
+            return resolved
     return hits
 
 
@@ -207,15 +219,14 @@ def _js_imports(root: Path, rel_path: str, file_set: set[str]) -> list[tuple[int
     text = read_text_file(root, rel_path)
     if not text:
         return []
+    cleaned = _strip_js_comments_file(text)
     edges: list[tuple[int, str]] = []
-    in_block = False
-    for lineno, raw in enumerate(text.splitlines(), start=1):
-        line, in_block = _strip_js_comments(raw, in_block)
-        for match in JS_IMPORT.finditer(line):
-            spec = match.group(1) or match.group(2) or ""
-            target = _resolve_js_spec(rel_path, spec, file_set)
-            if target:
-                edges.append((lineno, target))
+    for match in JS_IMPORT.finditer(cleaned):
+        spec = match.group(1) or match.group(2) or ""
+        target = _resolve_js_spec(rel_path, spec, file_set)
+        if target:
+            lineno = cleaned.count("\n", 0, match.start()) + 1
+            edges.append((lineno, target))
     return edges
 
 
@@ -452,8 +463,9 @@ def render_graph(root: Path, target: str = "", fmt: str = "text") -> str:
     manifest = load_project(root)
     arch = manifest.get("architecture") if isinstance(manifest.get("architecture"), dict) else {}
     lazy = arch.get("acyclic_exempt_lazy", []) if isinstance(arch, dict) else []
+    lazy_set = {item for item in lazy if isinstance(item, str)} if isinstance(lazy, list) else set()
     files = repository_files(root)
-    graph = build_graph(root, files, lazy_exempt=set(lazy) if isinstance(lazy, list) else set())
+    graph = build_graph(root, files, lazy_exempt=lazy_set)
     issues = boundary_findings(root, manifest, files)
 
     if target:

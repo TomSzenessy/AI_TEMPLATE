@@ -1,11 +1,4 @@
-"""Local CI: run the workflow jobs a laptop can reproduce, on the exact tree (#160).
-
-Workflows own what CI does; `project.toml [ci.local]` maps each job to local
-commands (`PASS`, `FAIL`, `SKIP`, or `NOT LOCAL`). Mapped jobs store the digest
-of their reviewed workflow block (`make check` flags drift; `BLESS=1` updates
-after review). Clean-tree passing jobs reuse their result on the identical git
-tree (`FRESH=1` reruns; `CHANGED=1` filters by `paths` for fast iteration).
-"""
+"""Local CI: reproduce workflow jobs on the exact tree (#160; docs/local-ci.md)."""
 
 from __future__ import annotations
 
@@ -26,6 +19,7 @@ from .wfmap import WORKFLOW_DIR, block_digest, is_workflow_path, workflow_jobs, 
 
 STATE_DIR = ".agent/ci-local"
 LAST_RUN = "last-run.json"
+TREE_CACHE = "tree-cache.json"
 PASS, FAIL, SKIP, NOT_LOCAL = "PASS", "FAIL", "SKIP", "NOT LOCAL"
 EXIT_PASSED, EXIT_FAILED, EXIT_MISUSE, EXIT_INCOMPLETE = 0, 1, 2, 3
 VERSION = re.compile(r"(\d+(?:\.\d+)+)")
@@ -350,14 +344,23 @@ def _filter_changed(root: Path, jobs: list[Job]) -> list[Job]:
 
 def _cached_passing(root: Path, tree: str) -> set[tuple[str, str, str]]:
     """(workflow, job, digest) triples that already passed cleanly on this exact git tree."""
-    prev = recorded(root)
-    if not prev or prev.get("dirty") is not False or prev.get("tree") != tree:
-        return set()
-    return {
-        (str(item.get("workflow")), str(item.get("job")), str(item.get("digest", "")))
-        for item in prev.get("jobs", [])
-        if isinstance(item, dict) and item.get("state") == PASS
-    }
+    try:
+        data = json.loads((root / STATE_DIR / TREE_CACHE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    if isinstance(data, dict) and data.get("tree") == tree and isinstance(data.get("passed"), list):
+        return {
+            (str(item[0]), str(item[1]), str(item[2]))
+            for item in data["passed"]
+            if isinstance(item, list) and len(item) == 3
+        }
+    return set()
+
+
+def _save_tree_cache(root: Path, tree: str, passed: set[tuple[str, str, str]]) -> None:
+    path = root / STATE_DIR / TREE_CACHE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"tree": tree, "passed": sorted(passed)}, indent=2) + "\n", encoding="utf-8")
 
 
 def _run_id(commit: str, dirty: bool) -> str:
@@ -651,6 +654,12 @@ def run(root: Path, options: Options) -> int:
     }
     (root / STATE_DIR).mkdir(parents=True, exist_ok=True)
     (root / STATE_DIR / LAST_RUN).write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    if not dirty:
+        updated_cache = set(cached)
+        for item in records:
+            if item.get("state") == PASS:
+                updated_cache.add((str(item["workflow"]), str(item["job"]), str(item.get("digest", ""))))
+        _save_tree_cache(root, tree, updated_cache)
     return code
 
 

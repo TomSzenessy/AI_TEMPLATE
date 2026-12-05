@@ -42,7 +42,7 @@ def _covers_for_coupling(path: str, pattern: str) -> bool:
     """
     if not path_matches(path, pattern):
         return False
-    if TEST_FILE_RE.search(path) and ("*" in pattern or "?" in pattern) and not re.search(r"test|spec", pattern, re.I):
+    if TEST_FILE_RE.search(path) and ("*" in pattern or "?" in pattern or pattern.endswith("/")) and not re.search(r"test|spec", pattern, re.I):
         return False
     return True
 

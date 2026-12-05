@@ -615,6 +615,18 @@ class LocalCiCachingAndChangedTests(LocalCIBase):
         self.assertEqual(code, 0, fresh)
         self.assertNotIn("CACHED", fresh)
 
+    def test_partial_group_runs_accumulate_clean_tree_cache(self) -> None:
+        two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish")
+        self.write_manifest(manifest(two_jobs))
+        code, first = self.run_ci(group="backend")
+        self.assertEqual(code, 0, first)
+        code, second = self.run_ci(group="frontend")
+        self.assertEqual(code, 0, second)
+        code, full = self.run_ci()
+        self.assertEqual(code, 0, full)
+        self.assertEqual(full.count("CACHED"), 2, full)
+        self.assertFalse(self.last_run().get("partial"))
+
     def test_changed_filters_by_paths_and_marks_run_partial_for_guard(self) -> None:
         two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish") + 'paths = ["frontend/**"]\n'
         self.write_manifest(manifest(two_jobs, guard=True))

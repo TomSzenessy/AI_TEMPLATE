@@ -441,6 +441,9 @@ class TestPathDocCouplingTests(unittest.TestCase):
         pending = docsync.pending_documents(bindings, ["src/billing/tests/test_invoice.py"])
         self.assertNotIn("docs/billing.md", pending)
         self.assertIn("docs/testing.md", pending)
+        owed = docsync.owed_since(Path("."), bindings, None, ["src/billing/tests/test_invoice.py"])
+        self.assertNotIn("docs/billing.md", owed)
+        self.assertIn("docs/testing.md", owed)
         pending_code = docsync.pending_documents(bindings, ["src/billing/invoice.py"])
         self.assertIn("docs/billing.md", pending_code)
 

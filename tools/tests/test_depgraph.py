@@ -10,7 +10,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
-from kit import depgraph  # noqa: E402
+from kit import depgraph  # noqa: E402 - test adds tools/ to sys.path first
 
 
 class DepgraphTests(unittest.TestCase):
@@ -34,14 +34,39 @@ allow = ["src/ui/bridge/**"]
 reason = "UI must not import server internals; call src/shared/api instead."
 """)
             self._write(root, "src/server/db.ts", "export const db = 1;\n")
-            self._write(root, "src/ui/page.tsx", "import { db } from '../server/db';\n")
+            self._write(root, "src/ui/page.tsx", "import {\n  db,\n} from '../server/db';\n")
             self._write(root, "src/ui/bridge/rpc.ts", "import { db } from '../../server/db';\n")
-            self._write(root, "src/ui/commented.ts", "// import { db } from '../server/db';\n")
+            self._write(root, "src/ui/commented.ts", "/*\nimport { db } from '../server/db';\n*/\n")
             files = ["project.toml", "src/server/db.ts", "src/ui/page.tsx", "src/ui/bridge/rpc.ts", "src/ui/commented.ts"]
             findings = depgraph.boundary_findings(root, files=files)
             self.assertEqual(len(findings), 1, findings)
             self.assertIn("src/ui/page.tsx:1 imports src/server/db.ts", findings[0])
             self.assertIn("src/shared/api", findings[0])
+
+    def test_python_from_package_import_submodule_resolves_past_init(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", """
+schema = 1
+name = "demo"
+kind = "app"
+
+[architecture]
+acyclic = ["pkg"]
+
+[[architecture.rules]]
+from = "app/**"
+forbid = "pkg/secret.py"
+reason = "Do not import pkg.secret directly; use pkg.public."
+""")
+            self._write(root, "pkg/__init__.py", "")
+            self._write(root, "pkg/secret.py", "from pkg import public\n")
+            self._write(root, "pkg/public.py", "from pkg import secret\n")
+            self._write(root, "app/view.py", "from pkg import secret\n")
+            files = ["project.toml", "pkg/__init__.py", "pkg/secret.py", "pkg/public.py", "app/view.py"]
+            findings = depgraph.boundary_findings(root, files=files)
+            self.assertTrue(any("app/view.py:1 imports pkg/secret.py" in f for f in findings), findings)
+            self.assertTrue(any("import cycle in pkg:" in f and "public.py" in f and "secret.py" in f for f in findings), findings)
 
     def test_python_cycle_and_lazy_exemption(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
