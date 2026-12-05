@@ -124,7 +124,7 @@ make = "3.81"
 group = "verify"
 workflow = ".github/workflows/ci.yml"
 job = "verify"
-digest = "sha256:bef7cdc1424cd14066ba5f4239d9cd1adf14218bb9c7a56cb56f910cea20af87"
+digest = "sha256:4b7165ff6481aa5e39f6df66e1119b3e30b435f38f40bb846d6192c308db677a"
 tools = ["python3", "make"]
 commands = [["make", "verify"]]
 
@@ -132,7 +132,7 @@ commands = [["make", "verify"]]
 group = "verify"
 workflow = ".github/workflows/ci.yml"
 job = "test-future"
-digest = "sha256:75b9738d34987de1c73d09f14a86468f7fca510036eb8c217be0010cb1a5f041"
+digest = "sha256:65f8589de094fe29cacec9bb6ddf34b2b68d3800b7eee7a8ebe46eca4a6c40bb"
 tools = ["python3", "make"]
 commands = [["make", "test-future"]]
 
@@ -248,7 +248,7 @@ package = "Jakeschincariol/replica-skill@design-tokens"
 pack = "product"
 source = "https://github.com/Jakeschincariol/replica-skill"
 revision = "77c9436fb3d18c3d58169efb8caf4fe906b0dc51"
-content_digest = "sha256:427029e552e9c2b9390476b1b9cb64d2dc9113d0666688275197217886fc2bae"
+content_digest = "sha256:15c5826f6f3f1cef182635e9df7e7b51d94ad41e4356d5be3962de2118e9c495"
 purpose = "Adapted from upstream replica-design: measure a reference interface into design tokens and component specs, gated by the WCAG contrast checker (contrast.py, tokens.json); original-product mode builds tokens from the confirmed design brief without a reference; template defaults reworked to the owner's Apple/Google borderless palette (light and dark, surface tiers, chart set)"
 reviewed_on = "2026-12-02"
 permissions = "project-local"

@@ -81,6 +81,8 @@ class Contrast(unittest.TestCase):
         pairs = tokens["pairs"]
         self.assertIn(["focus", "bg", "ui"], pairs)
         self.assertIn(["warning", "bg"], pairs)
+        self.assertIn(["text", "surface-2"], pairs)
+        self.assertIn(["dark-text", "dark-surface-2"], pairs)
         rows = contrast.check(cols, pairs)
         self.assertTrue(all(r.get("aa") for r in rows), rows)
 

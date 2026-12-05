@@ -176,28 +176,21 @@ for competitive analysis and "build our own version of X":
   from the goal angle and records manual artifact checks when no reference
   identity exists.
 
-Unlike first-party skills, these directories carry tools and tests and are
-recorded in the `[[skills]]` provenance ledger in `project.toml`: local
-content digests, upstream source and revision, review date, project-local
-permissions, and a concrete rollback. The ledger `purpose` names the upstream
-skill each local skill adapts, because adapted skills may be renamed. Any
-change inside one of these directories must update its digest in the same
-change. For an isolated skill copy, include the full
-[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) in that bundle; a
-link alone is insufficient.
+Unlike first-party skills, these directories carry tools and tests and live in
+`[[skills]]` in `project.toml` (digest, source, revision, review date,
+permissions, rollback; `purpose` names the adapted upstream skill). Any edit
+inside them must update the digest in the same change. An isolated copy must
+include [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), not just link
+to it.
 
 ## Reviewed security-audit tree
 
 [`security-audit`](./security-audit.md) is a vendored Cloudflare tree; its
-provenance, boundaries, and rollback live in that owner page.
+provenance, boundaries, and rollback live on that page.
 
-Upstream skills reviewed and declined for this template, because the template's
-own documents and reviewed global skills already own those procedures:
-`replica-architect` (see [`STACK-DECISION.md`](./STACK-DECISION.md) and
-`codebase-design`), `replica-build` and `replica-test` (see the build/repair
-loop in `AGENTS.md` and `tdd`), `replica-backend` (see
-[`security.md`](./security.md)), `replica-launch` (see `frontend-design`) and
-`replica-deploy` (see [`production.md`](./production.md)), plus the
-store-listing linter `listing.py`, which only pays off once a project has an
-App Store or Google Play surface — then discover it from the pinned upstream
-revision.
+Declined upstream skills (already owned here): `replica-architect`
+([`STACK-DECISION.md`](./STACK-DECISION.md), `codebase-design`), `replica-build`
+and `replica-test` (`AGENTS.md`, `tdd`), `replica-backend`
+([`security.md`](./security.md)), `replica-launch` (`frontend-design`),
+`replica-deploy` ([`production.md`](./production.md)), and `listing.py` (pull
+from the pinned revision once an app-store surface exists).

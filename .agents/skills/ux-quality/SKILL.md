@@ -83,17 +83,13 @@ product reason, not habit. A brief in `docs/design.md` wins.
   untabulated numerals in data tables; style them from the tokens.
 - **Motion:** one entrance animation repeated on every section, or loops that
   carry no state; feedback everywhere, one authored moment per screen.
-- **Automated tell check:** run
-  `python3 .agents/skills/ux-quality/check_tells.py <tokens.json> [--strict]`
-  against `known-tells.json` to flag default AI colours and first-choice fonts
-  unless recorded in `allow_tells`.
+- **Automated tell check:** `python3 .agents/skills/ux-quality/check_tells.py <tokens.json> [--strict]` flags default AI colours/fonts in `known-tells.json` unless in `allow_tells`.
 
 ## Every screen has every state
 
-Empty (previewing the result, with a next action), loading (skeletons over
-spinners), error (what happened, how to recover), offline, partial data,
-success, long or localized content, permission denied. Happy path only is not
-done.
+Empty (preview + next action), loading (skeletons over spinners), error (what
+happened + recovery), offline, partial data, success, long/localized text,
+permission denied. Happy path only is not done.
 
 ## Accessibility is part of done
 
@@ -130,29 +126,25 @@ finding; the `critic` role runs it, not the builder); **polish** fixes both, in
 order: blocked or inaccessible tasks, missing states, system drift, visual
 detail. Steps 1-2 audit and critique; step 3 polishes.
 
-1. Run `make ui-review` (mechanics in `docs/building.md`) plus the captures in
-   `references/visual-first.md` (light and dark, states, motion frames). For
-   native apps use the simulator or emulator. Without a browser, say so and ask
-   the owner for screenshots; never claim a visual review you did not do.
-2. Open every screenshot (you or the vision-capable `critic`) and compare it with
-   this list, `docs/design.md`, the approved mockup and the references; count
-   borders and words. In the run's entry in `docs/product/ui-reviews.md`, write
-   findings and set `Verdict: pass` only when nothing blocks. A passing review
-   of the current code closes a UI feature and is required before release.
-3. Fix, re-screenshot, and use `parity-check`'s `imgdiff.py --mode pixel` at the
-   same viewport and state to catch unintended changes.
-4. Walk key flows as a first-time user: count steps to the first value.
+1. Run `make ui-review` (`docs/building.md`) plus `references/visual-first.md`
+   captures (light/dark, states, motion frames; simulator/emulator for native).
+   Without a browser, ask the owner for screenshots; never claim an unrun review.
+2. Open every screenshot (you or vision-capable `critic`) against this list,
+   `docs/design.md`, the mockup and references; count borders and words. Record
+   findings in `docs/product/ui-reviews.md`; set `Verdict: pass` only with zero
+   blockers (required to close a UI feature and before release).
+3. Fix, re-screenshot, and compare before/after with `parity-check`'s
+   `imgdiff.py --mode pixel` at the same viewport/state.
+4. Walk key flows as a first-time user: count steps to first value.
 
-**UI UX Pro Max** (`make upstream ID=ui-ux-pro-max-design-intel`): CSVs of
-styles, palettes, font pairings, chart types, motion timings and UX rules. Pull
-the one for a style, palette, pairing or chart choice `docs/design.md` leaves
-open; skip it otherwise. Read as data; never run its
-script.
+**UI UX Pro Max** (`make upstream ID=ui-ux-pro-max-design-intel`): style,
+palette, font, chart, motion CSVs when `docs/design.md` leaves a choice open
+(read as data; never run its script). **Impeccable**
+(`make upstream ID=impeccable-frontend-polish`): pull the one dimension a
+screen failed in review (typeset, layout, colorize, animate, harden, polish).
 
 ## Done when
 
-You ran the real build and looked at it, every state exists, contrast and
-accessibility pass, screenshots were reviewed with no blocker, and deviations
-are in `docs/design.md`.
-
-Impeccable (`make upstream ID=impeccable-frontend-polish`): one reference per dimension (typeset, layout, colorize, animate, harden, polish); pull the one a screen failed in review.
+Real build rendered and inspected (before/after for UI changes), every state
+exists, contrast and a11y pass, screenshots reviewed with zero blockers, and
+deviations live in `docs/design.md`.
