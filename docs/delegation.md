@@ -12,8 +12,10 @@ the only copy of the instructions.
 
 ## When to delegate (coordination ladder)
 
-Start at the simplest level that meets the bar; escalate only when you hit a
-specific bottleneck — **delegate the work, not the judgment**:
+**Delegate when the subtask needs context of its own or gains from
+independence**; **Do it directly otherwise** — a one-file change whose brief
+costs more than the change is a net loss. Start at the simplest level that
+meets the bar and **delegate the work, not the judgment**:
 
 1. **Direct single-agent** — default for small or tightly coupled edits where a
    brief costs more than the change.
