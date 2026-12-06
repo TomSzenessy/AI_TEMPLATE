@@ -75,8 +75,8 @@ def _run_one(label: str, directory: Path, pattern: str) -> tuple[str, int, int, 
     done = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=False)
     elapsed = time.monotonic() - start
     combined = (done.stdout + "\n" + done.stderr).strip()
-    match = RAN_RE.search(combined)
-    count = int(match.group(1)) if match else 0
+    matches = RAN_RE.findall(combined)  # the last one is this run's; earlier text may be a test's own output
+    count = int(matches[-1]) if matches else 0
     return label, done.returncode, count, elapsed, combined
 
 

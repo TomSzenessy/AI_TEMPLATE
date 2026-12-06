@@ -652,6 +652,35 @@ class LocalCiCachingAndChangedTests(LocalCIBase):
         self.assertEqual(code, 0, out)
         self.assertIn("CACHED", out)
 
+    def _record_pass_cached(self, **env) -> set:
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        _, tree = localci._git_head(self.root)
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(localci.record_job_pass(self.root, f"{WORKFLOW_PATH}:verify"), 0)
+        return localci._cached_passing(self.root, tree)
+
+    def test_record_pass_writes_the_cache_on_a_clean_outer_run(self) -> None:
+        self.assertEqual(len(self._record_pass_cached(KIT_INNER="")), 1)
+
+    def test_record_pass_is_a_noop_inside_an_inner_run(self) -> None:
+        self.assertEqual(self._record_pass_cached(KIT_INNER="1"), set())
+
+    def test_record_pass_is_a_noop_on_a_dirty_tree(self) -> None:
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        self.write("scratch.txt", "uncommitted\n")
+        _, tree = localci._git_head(self.root)
+        with mock.patch.dict(os.environ, {"KIT_INNER": ""}):
+            self.assertEqual(localci.record_job_pass(self.root, f"{WORKFLOW_PATH}:verify"), 0)
+        self.assertEqual(localci._cached_passing(self.root, tree), set())
+
+    def test_record_pass_ignores_a_malformed_or_unknown_job_spec(self) -> None:
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        _, tree = localci._git_head(self.root)
+        with mock.patch.dict(os.environ, {"KIT_INNER": ""}):
+            for spec in ("no-colon", f"{WORKFLOW_PATH}:missing", "other.yml:verify"):
+                self.assertEqual(localci.record_job_pass(self.root, spec), 0)
+        self.assertEqual(localci._cached_passing(self.root, tree), set())
+
     def test_changed_filters_by_paths_and_marks_run_partial_for_guard(self) -> None:
         two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish") + 'paths = ["frontend/**"]\n'
         self.write_manifest(manifest(two_jobs, guard=True))

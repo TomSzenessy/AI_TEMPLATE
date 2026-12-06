@@ -158,10 +158,10 @@ def add_ban(
 ) -> list[str]:
     """Append a `[[guardrails.ban]]` rule to project.toml and scan for existing occurrences."""
     rid = rule_id.strip()
+    if not rid or not pattern:
+        raise RepoctlError("make guardrail needs ID and PATTERN (ban) or FROM and FORBID (boundary), plus MSG")
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", rid):
         raise RepoctlError(f"guardrail id {rule_id!r} must be lowercase kebab/snake case")
-    if not pattern:
-        raise RepoctlError("guardrail ban requires a non-empty regex pattern")
     if not message.strip():
         raise RepoctlError("guardrail ban requires a non-empty root-cause message")
     try:
@@ -199,6 +199,8 @@ def add_boundary(
     """Append an `[[architecture.rules]]` boundary to project.toml and scan for existing violations."""
     if not src or not forbid or not reason.strip():
         raise RepoctlError("architecture boundary requires FROM, FORBID, and MSG")
+    from . import depgraph
+    before = set(depgraph.boundary_findings(root))
     lines = [
         "",
         "[[architecture.rules]]",
@@ -209,8 +211,7 @@ def add_boundary(
         lines.append(f"allow = {_toml_list(allow)}")
     lines.append(f"reason = {_toml_str(reason.strip())}")
     _append_manifest(root, lines)
-    from . import depgraph
-    hits = [f for f in depgraph.boundary_findings(root) if reason.strip() in f]
+    hits = [f for f in depgraph.boundary_findings(root) if f not in before]
     report = ["Added [[architecture.rules]] boundary to project.toml."]
     if hits:
         report.append(f"Existing boundary violations to fix ({len(hits)}):")
@@ -218,6 +219,15 @@ def add_boundary(
     else:
         report.append("Existing boundary violations: 0 (clean).")
     return report
+
+
+def add_from_args(root: Path, args: dict[str, str]) -> list[str]:
+    """Dispatch `make guardrail`: FROM/FORBID add a boundary, otherwise ID/PATTERN add a ban."""
+    split = lambda text: [p for p in text.replace(",", " ").split() if p]
+    allow = split(args["allow"])
+    if args["src"] or args["forbid"]:
+        return add_boundary(root, split(args["src"]), split(args["forbid"]), args["msg"], allow=allow)
+    return add_ban(root, args["id"], args["pattern"], args["msg"], paths=split(args["paths"]) or None, allow=allow)
 
 
 def unused_capability_findings(root: Path, project: dict[str, object] | None = None, files: list[str] | None = None) -> list[str]:

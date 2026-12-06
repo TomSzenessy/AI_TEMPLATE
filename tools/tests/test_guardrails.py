@@ -200,6 +200,92 @@ owner_gated = ["payments"]
             self.assertIn("Overlap on 1 path(s)", msg)
             self.assertIn("shared.py", msg)
 
+    def _repo(self, root: Path, project: str) -> None:
+        _git(root, "init", "-b", "main")
+        _git(root, "config", "user.email", "t@example.com")
+        _git(root, "config", "user.name", "Tester")
+        self._write(root, "project.toml", project)
+        self._write(root, "shared.py", "x = 1\n")
+        _git(root, "add", ".")
+        _git(root, "commit", "-m", "init")
+
+    _MIN = 'schema = 1\nname = "demo"\nkind = "app"\n[repository]\ndefault_branch = "main"\n'
+
+    def test_rebase_apply_rebases_cleanly_refuses_dirty_and_aborts_conflicts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._repo(root, self._MIN)
+            _git(root, "checkout", "-b", "feat/work")
+            self._write(root, "feature.py", "y = 1\n")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "feature")
+            _git(root, "checkout", "main")
+            self._write(root, "other.py", "z = 1\n")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "main moves")
+            _git(root, "checkout", "feat/work")
+            code, msg = gitsync.rebase_check(root, apply=False)
+            self.assertEqual(code, 0)
+            self.assertIn("1 behind", msg)
+            self.assertIn("No file overlap", msg)
+            self.assertIn("APPLY=1", msg)
+            self._write(root, "dirty.txt", "x\n")
+            code, msg = gitsync.rebase_check(root, apply=True)
+            self.assertEqual(code, 1)
+            self.assertIn("dirty tree", msg)
+            (root / "dirty.txt").unlink()
+            code, msg = gitsync.rebase_check(root, apply=True)
+            self.assertEqual(code, 0, msg)
+            self.assertIn("Rebased cleanly", msg)
+            self.assertTrue((root / "other.py").exists())
+
+    def test_rebase_apply_aborts_on_conflict_and_leaves_the_branch_intact(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._repo(root, self._MIN)
+            _git(root, "checkout", "-b", "feat/work")
+            self._write(root, "shared.py", "x = 2\n")
+            _git(root, "commit", "-am", "ours")
+            head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout
+            _git(root, "checkout", "main")
+            self._write(root, "shared.py", "x = 3\n")
+            _git(root, "commit", "-am", "theirs")
+            _git(root, "checkout", "feat/work")
+            code, msg = gitsync.rebase_check(root, apply=True)
+            self.assertEqual(code, 1)
+            self.assertIn("conflicted and was aborted", msg)
+            now = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout
+            self.assertEqual(now, head)
+            self.assertFalse((root / ".git" / "rebase-merge").exists())
+
+    def test_add_ban_writes_valid_toml_and_rejects_what_toml_cannot_hold(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", self._MIN)
+            report = guardrails.add_ban(root, "no-foo", 'foo\\d+ "x"', 'Use "bar" instead')
+            self.assertIn("0 (clean)", report[-1])
+            before = (root / "project.toml").read_text(encoding="utf-8")
+            with self.assertRaises(guardrails.RepoctlError) as ctx:
+                guardrails.add_ban(root, "bad-ctl", "x", "has a control char \x7f")
+            self.assertIn("invalid TOML", str(ctx.exception))
+            self.assertEqual((root / "project.toml").read_text(encoding="utf-8"), before)
+            with self.assertRaises(guardrails.RepoctlError) as ctx:
+                guardrails.add_ban(root, "", "", "msg")
+            self.assertIn("ID and PATTERN", str(ctx.exception))
+
+    def test_add_boundary_reports_only_violations_the_new_rule_introduces(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", self._MIN)
+            self._write(root, "pkg/a.py", "from pkg import b\n")
+            self._write(root, "pkg/b.py", "x = 1\n")
+            first = guardrails.add_boundary(root, ["pkg/a.py"], ["pkg/b.py"], "same reason")
+            self.assertIn("violations to fix (1)", first[1])
+            # A second rule with an identical reason must not re-claim the first rule's violation.
+            self._write(root, "pkg/c.py", "x = 1\n")
+            second = guardrails.add_boundary(root, ["pkg/a.py"], ["pkg/c.py"], "same reason")
+            self.assertIn("0 (clean)", second[-1])
+
     @template_only
     def test_template_branch_has_no_bar_lowering_shortcuts(self) -> None:
         self.assertEqual(guardrails.bar_lowering_findings(ROOT), [])

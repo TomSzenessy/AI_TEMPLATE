@@ -271,13 +271,9 @@ def graph_command(root: Path, args) -> None:
     arg("--msg", required=True, var="MSG", hint='Add root-cause fix message: MSG="Use X instead"'),
 ))
 def guardrail_command(root: Path, args) -> None:
-    from .guardrails import add_ban, add_boundary
-    split = lambda text: [p for p in text.replace(",", " ").split() if p]
-    allow = split(args.allow)
-    if args.src or args.forbid:
-        lines = add_boundary(root, split(args.src), split(args.forbid), args.msg, allow=allow)
-    else:
-        lines = add_ban(root, args.id, args.pattern, args.msg, paths=split(args.paths) or None, allow=allow)
+    from .guardrails import add_from_args
+    lines = add_from_args(root, {"id": args.id, "pattern": args.pattern, "paths": args.paths, "src": args.src,
+                                 "forbid": args.forbid, "allow": args.allow, "msg": args.msg})
     print("\n".join(lines))
 
 
