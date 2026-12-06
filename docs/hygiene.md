@@ -56,22 +56,24 @@ checked rather than hoped for.
   patching around it. Run `make graph [TARGET=<path>] [FORMAT=mermaid]` for
   instant blast-radius and dependency maps.
 - `project-guardrails` **blocks** (`make check`) on patterns declared in
-  `[[guardrails.ban]]` (outside optional `allow` globs). Whenever you correct a
-  repeated agent mistake, encode it here (or as a linter/regression test) rather
-  than adding another prose rule to `AGENTS.md`, and clean up existing occurrences
-  so future agents do not copy the old pattern.
-- `bar-lowering` **advises** (in `make garden` and `make review-packet`) when
-  newly added diff lines introduce unexplained suppressions (`@ts-ignore`,
-  `eslint-disable`, `# noqa`, `# type: ignore`), skipped tests, or bare error
-  swallowing (`except: pass`, `catch {}`). Never use code comments as excuses
-  to rationalize workarounds.
+  `[[guardrails.ban]]` (outside optional `allow` globs), and when
+  `[guardrails] strict_bar = true` also blocks on `bar-lowering`. Run
+  `make guardrail ID=... PATTERN=... MSG=...` (or `FROM=... FORBID=... MSG=...`)
+  to append a new ban or layer boundary and immediately scan existing code so
+  old weeds get cleaned up too.
+- `bar-lowering` **advises** (in `make garden` and `make review-packet`, or
+  blocks under `strict_bar = true`) when newly added diff lines introduce
+  unexplained suppressions (`@ts-ignore`, `eslint-disable`, `# noqa`,
+  `# type: ignore`), skipped tests, or bare error swallowing (`except: pass`,
+  `catch {}`). Never use code comments as excuses to rationalize workarounds.
 - `change-coupling` **advises**, from recent git history, when two areas keep
   changing together. That is what a wrong seam looks like over time, and it is a
   judgement, so it never blocks.
-- `revert-rate` and `adr-ratio` **advise** in `make garden`: an elevated git
-  revert ratio signals missing deterministic checks; a high product `LOC / ADR`
-  ratio (>5,000) signals non-obvious decisions are not being recorded in
-  [`adr/`](./adr/README.md).
+- `revert-rate`, `adr-ratio`, and `unused-capabilities` **advise** in
+  `make garden`: elevated git reverts signal missing deterministic checks;
+  high product `LOC / ADR` (>5,000) signals missing non-obvious ADRs in
+  [`adr/`](./adr/README.md); unreferenced local skills or rules are flagged for
+  pruning before `.agents/` bloats.
 
 ## Product guardrails
 

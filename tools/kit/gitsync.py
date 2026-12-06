@@ -12,7 +12,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .gitinfo import changed_paths, git, run_git
+from .core import default_branch, load_project
+from .gitinfo import changed_paths, diff_paths, git, run_git
 
 FETCH_S = 10  # the brief waits for it once; offline it must not stall the start
 PULLED = 3  # pull-first's exit code when it brought new commits: restart the run on the new code
@@ -125,3 +126,42 @@ def pull_first(root: Path, check_only: bool = False) -> tuple[int, str]:
     if merged is None or merged.returncode != 0:
         return 1, "fast-forward failed: pull by hand and rerun the tests"
     return PULLED, f"pulled {behind} new commit(s): restart the run on the new code"
+
+
+def rebase_check(root: Path, apply: bool = False) -> tuple[int, str]:
+    """Before resuming a branch/worktree: compare with default, spot overlapping edits, optionally rebase."""
+    base_name = default_branch(load_project(root))
+    fetch(root)
+    target = f"origin/{base_name}" if git(root, "rev-parse", "--verify", "-q", f"origin/{base_name}") else base_name
+    if not git(root, "rev-parse", "--verify", "-q", target):
+        return 1, f"cannot find default branch ref {target!r}"
+    merge_base = (git(root, "merge-base", "HEAD", target) or "").strip()
+    counts = (git(root, "rev-list", "--left-right", "--count", f"HEAD...{target}") or "").split()
+    ahead, behind = (int(counts[0]), int(counts[1])) if len(counts) == 2 and all(c.isdigit() for c in counts) else (0, 0)
+    lines = [f"Branch vs {target}: {ahead} ahead, {behind} behind."]
+    if merge_base and behind:
+        ours = set(diff_paths(root, f"{merge_base}..HEAD")) | set(changed_paths(root))
+        theirs = set(diff_paths(root, f"{merge_base}..{target}"))
+        overlap = sorted(ours & theirs)
+        if overlap:
+            lines.append(
+                f"Overlap on {len(overlap)} path(s) also changed on {target}: "
+                + ", ".join(overlap[:8]) + (" …" if len(overlap) > 8 else "")
+                + " — re-verify whether your issue is already fixed before editing."
+            )
+        else:
+            lines.append(f"No file overlap with the {behind} commit(s) on {target}.")
+    if not apply or behind == 0:
+        if behind and not apply:
+            lines.append("Run `make rebase-check APPLY=1` (on a clean tree) to rebase onto default.")
+        return 0, "\n".join(lines)
+    if changed_paths(root):
+        lines.append("Refusing APPLY=1 on a dirty tree: commit or stash first.")
+        return 1, "\n".join(lines)
+    rebased = run_git(root, "rebase", target)
+    if rebased is None or rebased.returncode != 0:
+        run_git(root, "rebase", "--abort")
+        lines.append(f"Rebase onto {target} conflicted and was aborted; resolve manually and rerun tests.")
+        return 1, "\n".join(lines)
+    lines.append(f"Rebased cleanly onto {target}. Re-verify the issue and rerun focused tests.")
+    return 0, "\n".join(lines)

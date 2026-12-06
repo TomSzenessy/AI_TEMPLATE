@@ -26,7 +26,9 @@ The bar for anything users see or touch. Builders apply it while working; the
 
 The owner's look unless `docs/design.md` says otherwise. Read
 [`references/visual-first.md`](references/visual-first.md) before designing a
-screen (numbers, graph spec, captures).
+screen (numbers, graph spec, captures) and
+[`references/feature-map.md`](references/feature-map.md) for shared feature
+vocabulary and state-chart verification.
 
 - **Show, do not tell:** lead with a graph, diagram or live visual; text is a
   1-4 word label, detail behind "More".

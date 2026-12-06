@@ -373,6 +373,12 @@ def adr_ratio(context) -> list[str]:
     return guardrails.adr_ratio_findings(context.root, context.project, context.files)
 
 
+@check("unused-capabilities", "Local skills or rules not declared in project.toml or referenced by any doc or role; prune dead weight",
+       blocks=False)
+def unused_capabilities(context) -> list[str]:
+    return guardrails.unused_capability_findings(context.root, context.project, context.files)
+
+
 @check("kit-updates", "Template fixes not yet merged into this project, or a template that moved on; run make kit-update",
        blocks=False)
 def kit_updates(context) -> list[str]:

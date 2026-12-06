@@ -83,11 +83,12 @@ tests alone (adapted from Cindy Sridharan's testing spectrum):
 | **Post-release** | Structured logs/events, tracing, profiling, real user monitoring (RUM), A/B tests, chaos testing, teeing, dynamic exploration, auditing, on-call feedback |
 
 For UI or workflow-heavy apps, maintain a concise user-facing **Feature Map**
-(`docs/product/feature-map.md`, naming every screen/element/flow) and reusable
-verification CLI scripts so agents verify real user paths consistently without
-reinventing ad-hoc scripts each run. Attach observable artifacts (before/after
-renders, traces, or state-chart diagrams for complex flows) rather than prose
-claims.
+(`docs/product/feature-map.md`, naming every screen/element/flow; template in
+[`.agents/skills/ux-quality/references/feature-map.md`](../.agents/skills/ux-quality/references/feature-map.md))
+and reusable verification CLI scripts so agents verify real user paths
+consistently without reinventing ad-hoc scripts each run. Attach observable
+artifacts (before/after renders, traces, or Mermaid state-chart diagrams for
+complex flows) rather than prose claims.
 
 ## Guard the bar
 

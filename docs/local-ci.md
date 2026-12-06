@@ -146,17 +146,18 @@ Do **not** run full `make ci-local` after every tiny edit. Match verification sp
 
 | Moment | Command |
 |---|---|
-| Inner edit loop (every small edit, seconds) | Focused unit test + `make check` (never full `make ci-local`) |
+| Inner edit loop (every small edit, seconds) | Focused test or `make test-fast` + `make check` (never full `make ci-local`) |
 | Mid-feature check on a multi-surface branch | `make ci-local GROUP=<affected>` or `make ci-local CHANGED=1` (with `paths = [...]` on jobs) |
-| Finishing a coherent change set, before the single push | `make done`, then full `make ci-local` **once** on the final committed tree |
+| Finishing a coherent change set, before the single push | `make done` (records clean-tree `verify` pass), then full `make ci-local` **once** (reuses `verify` in `0.0s`) |
 | After merging several finished branches | `make ci-local` on the integration branch, once |
 | After changing a workflow | re-read the job, `make ci-local BLESS=1`, then the full run |
 | Before a release build | `make pull-first`, build with release flags, full `make ci-local` |
 
 `GROUP` and `CHANGED=1` record `partial = true` in `last-run.json`, so the
 pre-push guard and `make ci-status` never mistake a partial run for full
-verification. Clean-tree caching reuses `PASS` jobs only when `HEAD^{tree}` and
-the job's reviewed digest are byte-identical (`FRESH=1` forces a rerun).
+verification. Clean-tree caching in `tree-cache.json` reuses `PASS` jobs only
+when `HEAD^{tree}` and the job's reviewed digest are byte-identical (`FRESH=1`
+forces a rerun and evicts any job that fails or skips).
 
 ## Verify, then push once
 

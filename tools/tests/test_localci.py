@@ -627,6 +627,24 @@ class LocalCiCachingAndChangedTests(LocalCIBase):
         self.assertEqual(full.count("CACHED"), 2, full)
         self.assertFalse(self.last_run().get("partial"))
 
+    def test_fresh_failure_evicts_cached_pass_and_record_pass_populates_cache(self) -> None:
+        # Toggle pass/fail via a flag inside .git/ so the working tree stays clean
+        flag = self.root / ".git" / "fail-now"
+        cmd = f'[["python3", "-c", "import pathlib, sys; sys.exit(1 if pathlib.Path(\'{flag.as_posix()}\').exists() else 0)"]]'
+        self.write_manifest(manifest(mapped(commands=cmd), not_local()))
+        code, _ = self.run_ci(record_pass=f"{WORKFLOW_PATH}:verify")
+        self.assertEqual(code, 0)
+        code, out = self.run_ci()
+        self.assertEqual(code, 0, out)
+        self.assertIn("CACHED", out)
+        flag.write_text("1", encoding="utf-8")
+        code, out = self.run_ci(fresh=True)
+        self.assertEqual(code, 1, out)
+        # Subsequent non-FRESH run must re-run (and fail), not reuse the evicted cache entry
+        code, out = self.run_ci()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("CACHED", out)
+
     def test_changed_filters_by_paths_and_marks_run_partial_for_guard(self) -> None:
         two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish") + 'paths = ["frontend/**"]\n'
         self.write_manifest(manifest(two_jobs, guard=True))

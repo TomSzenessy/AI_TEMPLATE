@@ -15,7 +15,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .core import declared_surfaces, default_branch, load_project, read_text_file, repository_files, surface_owned_paths
+from .core import (
+    RepoctlError,
+    declared_surfaces,
+    default_branch,
+    load_project,
+    read_text_file,
+    repository_files,
+    surface_owned_paths,
+)
 from .gitinfo import git, has_history, path_matches
 
 CODE_EXTENSIONS = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".go", ".rs", ".swift", ".kt", ".java", ".rb")
@@ -61,6 +69,9 @@ def ban_findings(root: Path, project: dict[str, object] | None = None, files: li
     raw_bans = table.get("ban", [])
     if not isinstance(raw_bans, list):
         return ["project.toml [[guardrails.ban]] must be an array of tables"]
+    strict_bar = table.get("strict_bar", False)
+    if not isinstance(strict_bar, bool):
+        return ["project.toml [guardrails].strict_bar must be true or false"]
 
     errors: list[str] = []
     compiled: list[tuple[str, re.Pattern[str], list[str], list[str], str]] = []
@@ -113,7 +124,134 @@ def ban_findings(root: Path, project: dict[str, object] | None = None, files: li
             for rule_id, regex, _, _, message in applicable:
                 if regex.search(line):
                     errors.append(f"{rel_path}:{lineno} [{rule_id}]: {message}")
+    if strict_bar:
+        errors.extend(bar_lowering_findings(root))
     return errors
+
+
+def _toml_str(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _toml_list(values: list[str]) -> str:
+    return "[" + ", ".join(_toml_str(v) for v in values) + "]"
+
+
+def add_ban(
+    root: Path,
+    rule_id: str,
+    pattern: str,
+    message: str,
+    paths: list[str] | None = None,
+    allow: list[str] | None = None,
+) -> list[str]:
+    """Append a `[[guardrails.ban]]` rule to project.toml and scan for existing occurrences."""
+    rid = rule_id.strip()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", rid):
+        raise RepoctlError(f"guardrail id {rule_id!r} must be lowercase kebab/snake case")
+    if not pattern:
+        raise RepoctlError("guardrail ban requires a non-empty regex pattern")
+    if not message.strip():
+        raise RepoctlError("guardrail ban requires a non-empty root-cause message")
+    try:
+        re.compile(pattern)
+    except re.error as error:
+        raise RepoctlError(f"invalid regex {pattern!r}: {error}") from error
+    manifest = load_project(root)
+    existing = manifest.get("guardrails", {}).get("ban", []) if isinstance(manifest.get("guardrails"), dict) else []
+    if any(isinstance(item, dict) and item.get("id") == rid for item in existing):
+        raise RepoctlError(f"guardrail ban id {rid!r} already exists in project.toml")
+    lines = ["", "[[guardrails.ban]]", f"id = {_toml_str(rid)}", f"pattern = {_toml_str(pattern)}"]
+    if paths:
+        lines.append(f"paths = {_toml_list(paths)}")
+    if allow:
+        lines.append(f"allow = {_toml_list(allow)}")
+    lines.append(f"message = {_toml_str(message.strip())}")
+    manifest_path = root / "project.toml"
+    manifest_path.write_text(manifest_path.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n",
+                             encoding="utf-8")
+    hits = [f for f in ban_findings(root) if f"[{rid}]:" in f]
+    report = [f"Added [[guardrails.ban]] '{rid}' to project.toml."]
+    if hits:
+        report.append(f"Existing occurrences to clean up ({len(hits)}):")
+        report.extend(f"  - {hit}" for hit in hits[:25])
+    else:
+        report.append("Existing occurrences: 0 (clean).")
+    return report
+
+
+def add_boundary(
+    root: Path,
+    src: list[str],
+    forbid: list[str],
+    reason: str,
+    allow: list[str] | None = None,
+) -> list[str]:
+    """Append an `[[architecture.rules]]` boundary to project.toml and scan for existing violations."""
+    if not src or not forbid or not reason.strip():
+        raise RepoctlError("architecture boundary requires FROM, FORBID, and MSG")
+    lines = [
+        "",
+        "[[architecture.rules]]",
+        f"from = {_toml_list(src) if len(src) > 1 else _toml_str(src[0])}",
+        f"forbid = {_toml_list(forbid) if len(forbid) > 1 else _toml_str(forbid[0])}",
+    ]
+    if allow:
+        lines.append(f"allow = {_toml_list(allow)}")
+    lines.append(f"reason = {_toml_str(reason.strip())}")
+    manifest_path = root / "project.toml"
+    manifest_path.write_text(manifest_path.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n",
+                             encoding="utf-8")
+    from . import depgraph
+    hits = [f for f in depgraph.boundary_findings(root) if reason.strip() in f]
+    report = ["Added [[architecture.rules]] boundary to project.toml."]
+    if hits:
+        report.append(f"Existing boundary violations to fix ({len(hits)}):")
+        report.extend(f"  - {hit}" for hit in hits[:25])
+    else:
+        report.append("Existing boundary violations: 0 (clean).")
+    return report
+
+
+def unused_capability_findings(root: Path, project: dict[str, object] | None = None, files: list[str] | None = None) -> list[str]:
+    """Advisory: local skills or rules not declared in project.toml or referenced by any agent/doc."""
+    manifest = project if project is not None else load_project(root)
+    all_files = files if files is not None else repository_files(root)
+    caps = manifest.get("capabilities", {}) if isinstance(manifest.get("capabilities"), dict) else {}
+    declared_skills = set(caps.get("local_skills", [])) if isinstance(caps.get("local_skills"), list) else set()
+    for entry in manifest.get("skills", []) if isinstance(manifest.get("skills"), list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("package"), str) and "@" in entry["package"]:
+            declared_skills.add(entry["package"].rsplit("@", 1)[1])
+
+    corpus_paths = [
+        p for p in all_files
+        if p in {"AGENTS.md", "README.md"} or p.startswith(("docs/", ".agents/agents/", ".agents/packs/"))
+    ]
+    corpus = "\n".join(read_text_file(root, p) or "" for p in corpus_paths)
+    findings: list[str] = []
+    for path in sorted(all_files):
+        if path.startswith(".agents/skills/") and path.endswith("/SKILL.md"):
+            name = path.split("/")[2]
+            if name not in declared_skills and name not in corpus:
+                findings.append(
+                    f".agents/skills/{name}: not in project.toml and not referenced in docs or roles — "
+                    "wire it in or prune unused capabilities"
+                )
+        elif path.startswith(".agents/rules/") and path.endswith(".md"):
+            name = Path(path).stem
+            rule_text = read_text_file(root, path) or ""
+            scope_match = re.search(r"(?m)^scope:\s*(.+)$", rule_text)
+            active_scope = bool(
+                scope_match
+                and any(path_matches(f, pat) for pat in scope_match.group(1).split() for f in all_files)
+            )
+            if not active_scope and name not in corpus:
+                findings.append(
+                    f"{path}: rule has no matching scope and is not referenced in docs or roles — "
+                    "add a live scope, convert to a check, or prune it"
+                )
+    return findings
 
 
 def _added_lines_from_diff(diff_text: str) -> list[tuple[str, int, str]]:

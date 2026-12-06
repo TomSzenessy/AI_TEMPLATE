@@ -37,17 +37,22 @@ reason = "UI must not import server internals; call src/shared/api instead."
             self._write(root, "src/ui/ok.ts", "export const ok = 1;\n")
             self._write(root, "src/ui/page.tsx", "import {\n  db,\n} from '../server/db';\n")
             self._write(root, "src/ui/side.ts", "import '../server/db'\nimport { ok } from './ok'\n")
+            self._write(root, "src/ui/minified.ts", "import{db}from'../server/db';\n")
+            self._write(root, "src/ui/export_before.ts", "export { ok }\nimport { db } from '../server/db'\n")
             self._write(root, "src/ui/falsepos.ts", "export function Page() { return \"loaded from '../server/db'\" }\n")
             self._write(root, "src/ui/bridge/rpc.ts", "import { db } from '../../server/db';\n")
             self._write(root, "src/ui/commented.ts", "/*\nimport { db } from '../server/db';\n*/\n")
             files = [
                 "project.toml", "src/server/db.ts", "src/ui/ok.ts", "src/ui/page.tsx",
-                "src/ui/side.ts", "src/ui/falsepos.ts", "src/ui/bridge/rpc.ts", "src/ui/commented.ts",
+                "src/ui/side.ts", "src/ui/minified.ts", "src/ui/export_before.ts",
+                "src/ui/falsepos.ts", "src/ui/bridge/rpc.ts", "src/ui/commented.ts",
             ]
             findings = depgraph.boundary_findings(root, files=files)
-            self.assertEqual(len(findings), 2, findings)
+            self.assertEqual(len(findings), 4, findings)
             self.assertTrue(any("src/ui/page.tsx:1 imports src/server/db.ts" in f for f in findings), findings)
             self.assertTrue(any("src/ui/side.ts:1 imports src/server/db.ts" in f for f in findings), findings)
+            self.assertTrue(any("src/ui/minified.ts:1 imports src/server/db.ts" in f for f in findings), findings)
+            self.assertTrue(any("src/ui/export_before.ts:2 imports src/server/db.ts" in f for f in findings), findings)
             self.assertFalse(any("falsepos.ts" in f for f in findings), findings)
             self.assertIn("src/shared/api", findings[0])
 

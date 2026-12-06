@@ -58,6 +58,16 @@ def ceremony(root: Path) -> dict[str, str]:
     return {**CEREMONY, **(custom if isinstance(custom, dict) else {})}
 
 
+def autonomy_rules(project: dict[str, object]) -> tuple[list[str], list[str]]:
+    """Optional `[autonomy]` two-way (autonomous) vs one-way (owner_gated) door lists."""
+    table = project.get("autonomy")
+    if not isinstance(table, dict):
+        return [], []
+    auto = [str(x) for x in table.get("autonomous", []) if isinstance(x, str)] if isinstance(table.get("autonomous"), list) else []
+    gated = [str(x) for x in table.get("owner_gated", []) if isinstance(x, str)] if isinstance(table.get("owner_gated"), list) else []
+    return auto, gated
+
+
 def print_risk(root: Path, base: str | None = None) -> None:
     overall, grouped = assess(root, base)
     print(f"Risk tier: {overall} — {ceremony(root)[overall]}")
@@ -66,3 +76,8 @@ def print_risk(root: Path, base: str | None = None) -> None:
             shown = grouped[tier][:12]
             more = f" (+{len(grouped[tier]) - 12} more)" if len(grouped[tier]) > 12 else ""
             print(f"- {tier}: {', '.join(shown)}{more}")
+    auto, gated = autonomy_rules(load_project(root))
+    if auto:
+        print(f"Two-way doors (autonomous): {', '.join(auto)}")
+    if gated:
+        print(f"One-way doors (owner approval): {', '.join(gated)}")

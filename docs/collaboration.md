@@ -47,10 +47,10 @@ those retain their commit query, expiry and nongreen refresh rules.
 
 Commit working steps locally during iteration; push coherent batches before
 stopping (never break default). **Before resuming a branch or worktree older
-than a day**, rebase onto the default branch and re-verify whether the issue
-still exists in current code before making edits. On a rebase conflict keep both
-sides' intent and rerun tests; never resolve by dropping the other side. Shared
-documents change on the default branch; merge it into long-lived branches regularly.
+than a day**, run `make rebase-check` (and `APPLY=1` on a clean tree) to spot
+overlapping changes on default and re-verify whether the issue still exists
+before editing. On a rebase conflict keep both sides' intent and rerun tests;
+never resolve by dropping the other side. Merge default into long-lived branches regularly.
 
 ## A fresh worktree
 

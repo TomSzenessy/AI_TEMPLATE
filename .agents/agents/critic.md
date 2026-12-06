@@ -42,6 +42,7 @@ nothing else; the contract is owned by
 ```text
 Verdict: <one of the contract's two words>
 Commit: <40-hex sha of the change set you reviewed>
+Model: <optional: model family used for independent/cross-model review>
 Blockers: <finding — evidence path:line or command output> (or "none")
 Residuals: <what ships imperfectly and the issue to file> (or "none")
 Checked: <commands run and artifacts opened>

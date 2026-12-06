@@ -135,6 +135,8 @@ EXTEND THE SYSTEM (one path for every kind of capability)
                                      Create any capability with valid metadata and wire it in
   make similar Q="release notes"     Does a similar capability (any kind, any pack) already exist? Optional CODE=1 adds consent-gated semantic code results (#115)
   make capabilities                  Every capability by kind and pack, plus tools, agent hosts, and MCP routes
+  make guardrail ID=x PATTERN="..." MSG="..." [PATHS=...] [ALLOW=...] | FROM=... FORBID=... MSG=...
+                                     Turn a correction into a [[guardrails.ban]] or [[architecture.rules]] check and scan existing code
 
 WHEN NEEDED
   make risk                          How much ceremony this change needs (low, normal, high)
@@ -148,6 +150,7 @@ WHEN NEEDED
                                      Run locally reproducible workflow jobs on this exact tree (reuses clean-tree passes; FRESH=1 reruns)
   make graph [TARGET="src/core"] [FORMAT=text|mermaid]
                                      Show the module dependency graph, blast radius for TARGET, or a Mermaid diagram (FORMAT=mermaid)
+  make rebase-check [APPLY=1]        Compare branch with default, flag overlapping files, and optionally rebase (APPLY=1)
   make ci-doctor                     Show the tools each local CI job needs, the detected versions, and the declared minimums
   make pull-first [CHECK_ONLY=1]     Before a run others rely on: refuse a dirty or unpushed tree, pull new commits (exit 3: restart)
   make ready                         Merge the default branch, run make done once, push once, then mark the PR ready

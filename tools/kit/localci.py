@@ -86,6 +86,7 @@ class Options:
     guard: bool = False
     fresh: bool = False
     changed: bool = False
+    record_pass: str = ""
 
 
 def _local_table(project: dict[str, object]) -> dict[str, object] | None:
@@ -510,14 +511,31 @@ def _result_line(state: str, job: Job, duration: float, reason: str = "") -> str
     return f"{line}  {reason}" if reason else line
 
 
-def run(root: Path, options: Options) -> int:
-    """Execute the selected jobs and record the evidence; 0 passed, 1 failed, 3 incomplete.
+def record_job_pass(root: Path, spec: str) -> int:
+    """Record a clean-tree pass (e.g. from `make verify`) into tree-cache.json."""
+    workflow, sep, job_name = spec.partition(":")
+    if not sep or _dirty(root):
+        return EXIT_PASSED
+    plan = load_plan(root)
+    if plan.problems:
+        return EXIT_PASSED
+    try:
+        _, tree = _git_head(root)
+    except RepoctlError:
+        return EXIT_PASSED
+    for job in plan.jobs:
+        if job.workflow == workflow and job.name == job_name:
+            _save_tree_cache(root, tree, _cached_passing(root, tree) | {(job.workflow, job.name, job.digest)})
+            break
+    return EXIT_PASSED
 
-    Also the one command entry point: `--guard` is the pre-push policy and must
-    dispatch here (the hook calls `repoctl ci-local --guard`), never into a run.
-    """
+
+def run(root: Path, options: Options) -> int:
+    """Execute mapped jobs and record evidence (0 pass, 1 fail, 2 misuse, 3 incomplete)."""
     if options.guard:
         return guard(root)
+    if options.record_pass:
+        return record_job_pass(root, options.record_pass)
     plan = load_plan(root)
     if options.check:
         return check(root)
@@ -657,8 +675,11 @@ def run(root: Path, options: Options) -> int:
     if not dirty:
         updated_cache = _cached_passing(root, tree) if options.fresh else set(cached)
         for item in records:
+            triple = (str(item["workflow"]), str(item["job"]), str(item.get("digest", "")))
             if item.get("state") == PASS:
-                updated_cache.add((str(item["workflow"]), str(item["job"]), str(item.get("digest", ""))))
+                updated_cache.add(triple)
+            else:
+                updated_cache.discard(triple)
         _save_tree_cache(root, tree, updated_cache)
     return code
 
@@ -674,56 +695,49 @@ def recorded(root: Path) -> dict[str, object] | None:
     return data if isinstance(data, dict) else None
 
 
-def evidence_note(root: Path) -> str | None:
-    """A one-line warning when the recorded local run no longer describes HEAD, or None when it does."""
-    data = recorded(root)
+def _ev_reason(data: dict[str, object] | None, root: Path) -> str | None:
     if data is None:
-        return None
+        return "no local CI run is recorded"
+    if data.get("dirty") is True:
+        return "unverified dirty tree"
+    if data.get("partial") is True:
+        return "partial run (GROUP/CHANGED)"
+    if data.get("state") != "passed" or data.get("skipped"):
+        return f"{data.get('state') or 'unknown'} ({data.get('skipped', 0)} skipped)"
     try:
         commit, tree = _git_head(root)
     except RepoctlError:
         return None
-    if data.get("dirty") is True:
-        return "local CI evidence is from an unverified dirty tree: commit and rerun make ci-local before relying on it"
-    if data.get("partial") is True:
-        return "local CI evidence is from a partial run (GROUP/CHANGED): run full make ci-local before pushing"
-    if data.get("commit") != commit or data.get("tree") != tree:
-        return (f"local CI evidence is stale: it was recorded for {str(data.get('commit'))[:7]} "
-                f"(tree {str(data.get('tree'))[:7]}), HEAD is {commit[:7]}; rerun make ci-local")
-    if data.get("state") != "passed" or data.get("skipped"):
-        return (f"local CI evidence is {data.get('state') or 'unknown'} "
-                f"({data.get('skipped', 0)} skipped): it does not verify this tree as CI would")
+    if data.get("commit") != commit:
+        return f"the recorded local CI run is for {str(data.get('commit'))[:7]}, HEAD is {commit[:7]}"
+    if data.get("tree") != tree:
+        return f"the tree changed since the recorded local CI run (recorded {str(data.get('tree'))[:7]})"
     return None
 
 
+def evidence_note(root: Path) -> str | None:
+    """One-line warning when the recorded run no longer verifies HEAD, or None."""
+    data = recorded(root)
+    if data is None:
+        return None
+    reason = _ev_reason(data, root)
+    if not reason:
+        return None
+    if data.get("dirty") is True:
+        return "local CI evidence is from an unverified dirty tree: commit and rerun make ci-local before relying on it"
+    return f"local CI evidence is stale or incomplete ({reason}): rerun full make ci-local"
+
+
 def guard(root: Path) -> int:
-    """Pre-push policy: opt-in per project, and it reads the record instead of running the suite."""
-    plan = load_plan(root)
-    if not plan.guard:
-        return EXIT_PASSED  # opt-in: [ci.local] guard = true
+    """Opt-in pre-push gate: reads last-run.json without running jobs."""
+    if not load_plan(root).guard:
+        return EXIT_PASSED
     if _truthy(os.environ.get("CI_LOCAL_SKIP")):
         print("Local CI guard bypassed by CI_LOCAL_SKIP=1; say why in the PR.", file=sys.stderr)
         return EXIT_PASSED
-    data = recorded(root)
-    if data is None:
-        reason = "no local CI run is recorded"
-    elif data.get("dirty") is True:
-        reason = "the recorded local CI run used an unverified dirty tree"
-    elif data.get("partial") is True:
-        reason = "the recorded local CI run was partial (GROUP/CHANGED)"
-    elif data.get("state") != "passed" or data.get("skipped"):
-        reason = f"the recorded local CI run is {data.get('state') or 'unknown'} ({data.get('skipped', 0)} skipped)"
-    else:
-        try:
-            commit, tree = _git_head(root)
-        except RepoctlError:
-            return EXIT_PASSED
-        if data.get("commit") != commit:
-            reason = f"the recorded local CI run is for {str(data.get('commit'))[:7]}, HEAD is {commit[:7]}"
-        elif data.get("tree") != tree:
-            reason = f"the tree changed since the recorded local CI run (recorded {str(data.get('tree'))[:7]})"
-        else:
-            return EXIT_PASSED
+    reason = _ev_reason(recorded(root), root)
+    if not reason:
+        return EXIT_PASSED
     print(f"Local CI guard: {reason}.", file=sys.stderr)
     print("Push blocked: run make ci-local on this tree, or set CI_LOCAL_SKIP=1 and say why in the PR "
           "(docs/local-ci.md).", file=sys.stderr)

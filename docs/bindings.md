@@ -38,6 +38,9 @@ docs, and stale prose misleads agents. Broad wildcard globs (`src/**`,
 `.agents/skills/**`) skip test-only files (`tests/`, `test_*.py`, `*.test.*`,
 `*.spec.*`) during `doc-coupling` and `stale-docs` so adding regression tests
 never forces ceremonial doc edits; an explicit test binding still couples.
+Fast-moving product repos that enforce invariants via `[architecture]` and
+`[[guardrails.ban]]` may downgrade `doc-coupling` or `stale-docs` to advisory
+in `project.toml [checks]` while keeping `dead-bindings` blocking.
 Pure policy documents need no binding. Staleness needs full history: CI checks
 out with `fetch-depth: 0`, and shallow clones skip it.
 

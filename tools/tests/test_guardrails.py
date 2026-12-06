@@ -14,7 +14,7 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fixtures import template_only  # noqa: E402 - test adds fixtures/ to sys.path first
-from kit import guardrails  # noqa: E402 - test adds tools/ to sys.path first
+from kit import gitsync, guardrails, risk  # noqa: E402 - test adds tools/ to sys.path first
 
 
 def _git(root: Path, *args: str) -> None:
@@ -130,6 +130,59 @@ verification = [["true"]]
             self._write(root, "docs/adr/0001-arch.md", "# Decision\n")
             self._write(root, "docs/adr/0002-db.md", "# Decision 2\n")
             self.assertEqual(guardrails.adr_ratio_findings(root, files=files + ["docs/adr/0001-arch.md", "docs/adr/0002-db.md"], warn_ratio=50), [])
+
+    def test_add_ban_and_boundary_scaffold_and_scan_existing_weeds(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "project.toml", 'schema = 1\nname = "demo"\nkind = "app"\n')
+            self._write(root, "src/ui/page.ts", "import { db } from '../server/db';\nsetTimeout(() => {}, 10);\n")
+            self._write(root, "src/server/db.ts", "export const db = 1;\n")
+            ban_out = "\n".join(guardrails.add_ban(root, "no-timeout", r"\bsetTimeout\s*\(", "Use scheduler.", paths=["src/**"]))
+            self.assertIn("Existing occurrences to clean up (1)", ban_out)
+            self.assertIn("src/ui/page.ts:2", ban_out)
+            bound_out = "\n".join(guardrails.add_boundary(root, ["src/ui/**"], ["src/server/**"], "Call API contract."))
+            self.assertIn("Existing boundary violations to fix (1)", bound_out)
+            self.assertIn("src/ui/page.ts:1", bound_out)
+
+    def test_unused_capabilities_and_autonomy_and_rebase_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _git(root, "init", "-b", "main")
+            _git(root, "config", "user.email", "t@example.com")
+            _git(root, "config", "user.name", "Tester")
+            self._write(root, "project.toml", """
+schema = 1
+name = "demo"
+kind = "app"
+[repository]
+default_branch = "main"
+[autonomy]
+autonomous = ["bug fixes", "tests"]
+owner_gated = ["payments"]
+""")
+            self._write(root, "shared.py", "x = 1\n")
+            self._write(root, ".agents/skills/ghost-skill/SKILL.md", "# Ghost\n")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+            # Unused skill flagged
+            unused = guardrails.unused_capability_findings(root, files=["project.toml", ".agents/skills/ghost-skill/SKILL.md"])
+            self.assertEqual(len(unused), 1)
+            self.assertIn("ghost-skill", unused[0])
+            # Autonomy parsed cleanly
+            auto, gated = risk.autonomy_rules({"autonomy": {"autonomous": ["tests"], "owner_gated": ["payments"]}})
+            self.assertEqual((auto, gated), (["tests"], ["payments"]))
+            # Rebase check detects overlap when main also touched shared.py
+            _git(root, "checkout", "-b", "feat/work")
+            self._write(root, "shared.py", "x = 2\n")
+            _git(root, "commit", "-am", "feat edit")
+            _git(root, "checkout", "main")
+            self._write(root, "shared.py", "x = 3\n")
+            _git(root, "commit", "-am", "main edit")
+            _git(root, "checkout", "feat/work")
+            code, msg = gitsync.rebase_check(root, apply=False)
+            self.assertEqual(code, 0)
+            self.assertIn("Overlap on 1 path(s)", msg)
+            self.assertIn("shared.py", msg)
 
     @template_only
     def test_template_branch_has_no_bar_lowering_shortcuts(self) -> None:

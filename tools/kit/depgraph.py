@@ -32,7 +32,7 @@ RS_EXT = (".rs",)
 SOURCE_EXT = PY_EXT + JS_EXT + GO_EXT + RS_EXT
 
 JS_IMPORT = re.compile(
-    r"""(?m)(?:^|(?<=;))[ \t]*(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+?\s+from\s+)?['"]([^'"]+)['"]"""
+    r"""(?m)(?:^|(?<=;))[ \t]*(?:import|export)(?:(?:\s+(?:type\s+)?|\s*(?=[{*'"]))(?:(?:(?!\b(?:import|export)\b)[\w*{}\s,$])+?\s*from\s*)?)['"]([^'"]+)['"]"""
     r"""|\b(?:require|import)\s*\(\s*['"]([^'"]+)['"]\s*\)""",
     re.DOTALL,
 )

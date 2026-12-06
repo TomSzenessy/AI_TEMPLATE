@@ -239,12 +239,13 @@ def ci_status(root: Path, args) -> int:
     arg("--slow", action="store_true", var="SLOW", help="run jobs marked slow (also CI_LOCAL_SLOW=1)"),
     arg("--dirty", action="store_true", var="DIRTY", help="allow a dirty tree (the run is recorded as unverified)"),
     arg("--guard", action="store_true", help="pre-push policy: read the last run, never execute jobs"),
+    arg("--record-pass", default="", help="record a clean-tree job pass (workflow:job) into tree-cache"),
 ))
 def ci_local(root: Path, args) -> int:
     return localci.run(root, localci.Options(
         group=args.group, check=args.check, list_jobs=args.list_jobs, plan_only=args.plan_only,
         bless=args.bless, allow_skip=args.allow_skip, slow=args.slow, dirty=args.dirty,
-        guard=args.guard, fresh=args.fresh, changed=args.changed))
+        guard=args.guard, fresh=args.fresh, changed=args.changed, record_pass=args.record_pass))
 
 
 @command("graph", "Show the module dependency graph, blast radius for TARGET, or a Mermaid diagram (FORMAT=mermaid)",
@@ -256,6 +257,38 @@ def ci_local(root: Path, args) -> int:
 def graph_command(root: Path, args) -> None:
     from .depgraph import render_graph
     print(render_graph(root, target=args.target, fmt=args.format))
+
+
+@command("guardrail", "Turn a correction into a [[guardrails.ban]] or [[architecture.rules]] check and scan existing code",
+         group="extend", usage='make guardrail ID=x PATTERN="..." MSG="..." [PATHS=...] [ALLOW=...] | FROM=... FORBID=... MSG=...',
+         args=(
+    arg("--id", default="", var="ID", help="ban rule id (lowercase kebab/snake)"),
+    arg("--pattern", default="", var="PATTERN", help="regex to ban"),
+    arg("--paths", default="", var="PATHS", help="comma/space globs for ban scope"),
+    arg("--from", dest="src", default="", var="FROM", help="source layer glob(s) for boundary rule"),
+    arg("--forbid", default="", var="FORBID", help="forbidden target layer glob(s)"),
+    arg("--allow", default="", var="ALLOW", help="optional bridge/exemption glob(s)"),
+    arg("--msg", required=True, var="MSG", hint='Add root-cause fix message: MSG="Use X instead"'),
+))
+def guardrail_command(root: Path, args) -> None:
+    from .guardrails import add_ban, add_boundary
+    split = lambda text: [p for p in text.replace(",", " ").split() if p]
+    allow = split(args.allow)
+    if args.src or args.forbid:
+        lines = add_boundary(root, split(args.src), split(args.forbid), args.msg, allow=allow)
+    else:
+        lines = add_ban(root, args.id, args.pattern, args.msg, paths=split(args.paths) or None, allow=allow)
+    print("\n".join(lines))
+
+
+@command("rebase-check", "Compare branch with default, flag overlapping files, and optionally rebase (APPLY=1)",
+         group="when-needed", usage="make rebase-check [APPLY=1]",
+         args=(arg("--apply", action="store_true", var="APPLY", help="rebase clean tree onto default branch"),))
+def rebase_check_command(root: Path, args) -> int:
+    from .gitsync import rebase_check
+    code, message = rebase_check(root, apply=args.apply)
+    print(message)
+    return code
 
 
 @command("ci-doctor", "Show the tools each local CI job needs, the detected versions, and the declared minimums",
