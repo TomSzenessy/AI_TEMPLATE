@@ -512,9 +512,9 @@ def _result_line(state: str, job: Job, duration: float, reason: str = "") -> str
 
 
 def record_job_pass(root: Path, spec: str) -> int:
-    """Record a clean-tree pass (e.g. from `make verify`) into tree-cache.json."""
+    """Record a clean-tree `make verify` pass into tree-cache.json only when the job matches exactly."""
     workflow, sep, job_name = spec.partition(":")
-    if not sep or _dirty(root):
+    if not sep or _dirty(root) or os.environ.get("KIT_INNER") == "1":
         return EXIT_PASSED
     plan = load_plan(root)
     if plan.problems:
@@ -524,7 +524,7 @@ def record_job_pass(root: Path, spec: str) -> int:
     except RepoctlError:
         return EXIT_PASSED
     for job in plan.jobs:
-        if job.workflow == workflow and job.name == job_name:
+        if job.workflow == workflow and job.name == job_name and job.commands == (("make", "verify"),):
             _save_tree_cache(root, tree, _cached_passing(root, tree) | {(job.workflow, job.name, job.digest)})
             break
     return EXIT_PASSED

@@ -137,12 +137,28 @@ verification = [["true"]]
             self._write(root, "project.toml", 'schema = 1\nname = "demo"\nkind = "app"\n')
             self._write(root, "src/ui/page.ts", "import { db } from '../server/db';\nsetTimeout(() => {}, 10);\n")
             self._write(root, "src/server/db.ts", "export const db = 1;\n")
-            ban_out = "\n".join(guardrails.add_ban(root, "no-timeout", r"\bsetTimeout\s*\(", "Use scheduler.", paths=["src/**"]))
+            ban_out = "\n".join(guardrails.add_ban(root, "no-timeout", r"\bsetTimeout\s*\(", "Use scheduler.\nNo ad-hoc timers.", paths=["src/**"]))
             self.assertIn("Existing occurrences to clean up (1)", ban_out)
             self.assertIn("src/ui/page.ts:2", ban_out)
             bound_out = "\n".join(guardrails.add_boundary(root, ["src/ui/**"], ["src/server/**"], "Call API contract."))
             self.assertIn("Existing boundary violations to fix (1)", bound_out)
             self.assertIn("src/ui/page.ts:1", bound_out)
+
+    def test_strict_bar_runs_even_without_ban_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _git(root, "init", "-b", "main")
+            _git(root, "config", "user.email", "t@example.com")
+            _git(root, "config", "user.name", "Tester")
+            self._write(root, "project.toml", 'schema = 1\nname = "demo"\nkind = "app"\n[repository]\ndefault_branch = "main"\n[guardrails]\nstrict_bar = true\n')
+            self._write(root, "app.py", "x = 1\n")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+            _git(root, "checkout", "-b", "feat/strict")
+            self._write(root, "app.py", "x = 1\ny = 2  # noqa\n")
+            findings = guardrails.ban_findings(root, files=["project.toml", "app.py"])
+            self.assertEqual(len(findings), 1, findings)
+            self.assertIn("noqa", findings[0])
 
     def test_unused_capabilities_and_autonomy_and_rebase_check(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

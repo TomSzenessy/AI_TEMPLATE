@@ -12,7 +12,9 @@ Turns recurring corrections into checked code invariants instead of growing pros
 
 from __future__ import annotations
 
+import json
 import re
+import tomllib
 from pathlib import Path
 
 from .core import (
@@ -20,6 +22,7 @@ from .core import (
     declared_surfaces,
     default_branch,
     load_project,
+    package_skill,
     read_text_file,
     repository_files,
     surface_owned_paths,
@@ -103,39 +106,46 @@ def ban_findings(root: Path, project: dict[str, object] | None = None, files: li
             continue
         compiled.append((rule_id.strip(), regex, paths, allow, message.strip()))
 
-    if not compiled:
-        return errors
-
-    all_files = files if files is not None else repository_files(root)
-    for rel_path in sorted(all_files):
-        if rel_path == "project.toml":
-            continue
-        applicable = [
-            rule for rule in compiled
-            if any(path_matches(rel_path, pat) for pat in rule[2])
-            and not any(path_matches(rel_path, pat) for pat in rule[3])
-        ]
-        if not applicable:
-            continue
-        text = read_text_file(root, rel_path)
-        if not text:
-            continue
-        for lineno, line in enumerate(text.splitlines(), start=1):
-            for rule_id, regex, _, _, message in applicable:
-                if regex.search(line):
-                    errors.append(f"{rel_path}:{lineno} [{rule_id}]: {message}")
+    if compiled:
+        all_files = files if files is not None else repository_files(root)
+        for rel_path in sorted(all_files):
+            if rel_path == "project.toml":
+                continue
+            applicable = [
+                rule for rule in compiled
+                if any(path_matches(rel_path, pat) for pat in rule[2])
+                and not any(path_matches(rel_path, pat) for pat in rule[3])
+            ]
+            if not applicable:
+                continue
+            text = read_text_file(root, rel_path)
+            if not text:
+                continue
+            for lineno, line in enumerate(text.splitlines(), start=1):
+                for rule_id, regex, _, _, message in applicable:
+                    if regex.search(line):
+                        errors.append(f"{rel_path}:{lineno} [{rule_id}]: {message}")
     if strict_bar:
         errors.extend(bar_lowering_findings(root))
     return errors
 
 
 def _toml_str(value: str) -> str:
-    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{escaped}"'
+    return json.dumps(value, ensure_ascii=False)
 
 
 def _toml_list(values: list[str]) -> str:
     return "[" + ", ".join(_toml_str(v) for v in values) + "]"
+
+
+def _append_manifest(root: Path, lines: list[str]) -> None:
+    manifest_path = root / "project.toml"
+    updated = manifest_path.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n"
+    try:
+        tomllib.loads(updated)
+    except tomllib.TOMLDecodeError as error:
+        raise RepoctlError(f"refusing to write invalid TOML to project.toml: {error}") from error
+    manifest_path.write_text(updated, encoding="utf-8")
 
 
 def add_ban(
@@ -168,9 +178,7 @@ def add_ban(
     if allow:
         lines.append(f"allow = {_toml_list(allow)}")
     lines.append(f"message = {_toml_str(message.strip())}")
-    manifest_path = root / "project.toml"
-    manifest_path.write_text(manifest_path.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n",
-                             encoding="utf-8")
+    _append_manifest(root, lines)
     hits = [f for f in ban_findings(root) if f"[{rid}]:" in f]
     report = [f"Added [[guardrails.ban]] '{rid}' to project.toml."]
     if hits:
@@ -200,9 +208,7 @@ def add_boundary(
     if allow:
         lines.append(f"allow = {_toml_list(allow)}")
     lines.append(f"reason = {_toml_str(reason.strip())}")
-    manifest_path = root / "project.toml"
-    manifest_path.write_text(manifest_path.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(lines) + "\n",
-                             encoding="utf-8")
+    _append_manifest(root, lines)
     from . import depgraph
     hits = [f for f in depgraph.boundary_findings(root) if reason.strip() in f]
     report = ["Added [[architecture.rules]] boundary to project.toml."]
@@ -221,8 +227,10 @@ def unused_capability_findings(root: Path, project: dict[str, object] | None = N
     caps = manifest.get("capabilities", {}) if isinstance(manifest.get("capabilities"), dict) else {}
     declared_skills = set(caps.get("local_skills", [])) if isinstance(caps.get("local_skills"), list) else set()
     for entry in manifest.get("skills", []) if isinstance(manifest.get("skills"), list) else []:
-        if isinstance(entry, dict) and isinstance(entry.get("package"), str) and "@" in entry["package"]:
-            declared_skills.add(entry["package"].rsplit("@", 1)[1])
+        if isinstance(entry, dict) and isinstance(entry.get("package"), str):
+            skill_name = package_skill(entry["package"])
+            if skill_name:
+                declared_skills.add(skill_name)
 
     corpus_paths = [
         p for p in all_files
