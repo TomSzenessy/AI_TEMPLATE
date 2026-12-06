@@ -45,10 +45,12 @@ can remain stale within a known session; it is not completion evidence.
 Its separate cache never feeds targeted `make ci-status` or stop/done checks:
 those retain their commit query, expiry and nongreen refresh rules.
 
-Push each working step, at least every 30 minutes and always before stopping.
-On a rebase conflict keep both sides' intent and rerun the tests; never
-resolve by dropping the other side. Shared documents change on the default
-branch; merge it into long-lived variant branches regularly.
+Commit working steps locally during iteration; push coherent batches before
+stopping (never break default). **Before resuming a branch or worktree older
+than a day**, run `make rebase-check` (and `APPLY=1` on a clean tree) to spot
+overlapping changes on default and re-verify whether the issue still exists
+before editing. On a rebase conflict keep both sides' intent and rerun tests;
+never resolve by dropping the other side. Merge default into long-lived branches regularly.
 
 ## A fresh worktree
 

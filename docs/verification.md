@@ -69,17 +69,40 @@ does **not** accept an unbounded “perfect” promise. Quality is relative to a
 declared target, resolution, accessibility level, frame rate, privacy boundary,
 or other measurable oracle.
 
+## Verification spectrum (pre-production and in production)
+
+Match verification depth to risk and reversibility rather than relying on unit
+tests alone (adapted from Cindy Sridharan's testing spectrum):
+
+| Stage | Techniques to layer by risk |
+|---|---|
+| **Pre-production (inner loop & gate)** | Static analysis, type checks, lint & guardrail checks (`[architecture]`, `[[guardrails.ban]]`), unit, component, functional, contract, regression, smoke, coverage, UI/UX & usability, accessibility, threat modeling |
+| **Pre-production (high stakes / scale)** | Property-based & fuzz tests (including UI fuzzing), mutation probes (invert a condition to prove a test fails), benchmarks & performance tests, penetration tests, formal verification (state-chart diagrams, TLA+/Lean for critical concurrency or invariants) |
+| **Deploy (staging / pre-release)** | Integration tests, config tests, load & soak tests, shadowing / tap compare |
+| **Release** | Feature flagging, canarying, traffic shaping, monitoring, exception tracking |
+| **Post-release** | Structured logs/events, tracing, profiling, real user monitoring (RUM), A/B tests, chaos testing, teeing, dynamic exploration, auditing, on-call feedback |
+
+For UI or workflow-heavy apps, maintain a concise user-facing **Feature Map**
+(`docs/product/feature-map.md`, naming every screen/element/flow; template in
+[`.agents/skills/ux-quality/references/feature-map.md`](../.agents/skills/ux-quality/references/feature-map.md))
+and reusable verification CLI scripts so agents verify real user paths
+consistently without reinventing ad-hoc scripts each run. Attach observable
+artifacts (before/after renders, traces, or Mermaid state-chart diagrams for
+complex flows) rather than prose claims.
+
 ## Guard the bar
 
-Agents under a red check take the cheapest road to green. Review the diff for a
-moved threshold, a removed check, a new `.skip` or deleted test, a new
-suppression (`@ts-ignore`, `eslint-disable`, `noqa`, `istanbul ignore`,
-`nosemgrep`), a stub or empty `catch` standing in for work, and an exception
-nobody discussed. Tightening a bar is silent; loosening one is a named, dated
-exception with an owner. Where no target number exists, record today's value
-and refuse to fall below it (a ratchet). At least one oracle should be external
-(an accessibility scanner, an advisory database, a real browser), because a
-suite the agent wrote is the one circular check.
+Agents under a red check take the cheapest road to green. `make review-packet`
+and `make garden` run `bar-lowering` over newly added diff lines to catch
+unexplained suppressions (`@ts-ignore`, `eslint-disable`, `# noqa`,
+`# type: ignore`), newly skipped tests (`.skip`, `@unittest.skip`), and bare
+error swallowing (`except: pass`, `catch {}`). Review the diff as well for a
+moved threshold, a removed check, or a stub standing in for work. Tightening a
+bar is silent; loosening one is a named, dated exception with an owner. Where no
+target number exists, record today's value and refuse to fall below it (a
+ratchet). At least one oracle should be external (an accessibility scanner, an
+advisory database, a real browser), because a suite the agent wrote is the one
+circular check.
 
 ## Domain oracles
 

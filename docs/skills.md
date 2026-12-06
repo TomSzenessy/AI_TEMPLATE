@@ -74,7 +74,8 @@ The template ships small, composable first-party skills:
 - [`../.agents/skills/product-kickoff/SKILL.md`](../.agents/skills/product-kickoff/SKILL.md)
   turns "build me an app" into confirmed decisions before code, then `make next`;
 - [`../.agents/skills/ux-quality/SKILL.md`](../.agents/skills/ux-quality/SKILL.md)
-  sets the UI/UX bar (states, accessibility, conventions, ethical onboarding)
+  sets the UI/UX bar (states, accessibility, conventions, ethical onboarding),
+  the owner's look ([`visual-first`](../.agents/skills/ux-quality/references/visual-first.md)),
   and the `make ui-review` loop;
 - [`../.agents/skills/stack-foundation/SKILL.md`](../.agents/skills/stack-foundation/SKILL.md)
   sets up a walking skeleton with strict types, lint, tests, CI, previews,
@@ -88,6 +89,8 @@ The template ships small, composable first-party skills:
 - [`../.agents/skills/pitch-from-evidence/SKILL.md`](../.agents/skills/pitch-from-evidence/SKILL.md)
   builds a pitch or results report from a claim table in which every number
   has a source;
+- [`meeting-intake`](../.agents/skills/meeting-intake/SKILL.md)
+  turns meeting notes into decisions and issues;
 - [`../.agents/skills/platform-reach/SKILL.md`](../.agents/skills/platform-reach/SKILL.md)
   gives one read-only route per public platform (web/RSS, GitHub, YouTube,
   Bilibili, X/Twitter, Reddit, Facebook, Instagram, LinkedIn, V2EX,
@@ -162,7 +165,7 @@ for competitive analysis and "build our own version of X":
 - [`design-tokens`](../.agents/skills/design-tokens/SKILL.md) measures a
   reference interface into design tokens and gates them on WCAG contrast; an
   original-product mode builds tokens from the confirmed design brief when no
-  reference exists.
+  reference exists. Its template uses the owner's Apple/Google palette.
 - [`review-mining`](../.agents/skills/review-mining/SKILL.md) ranks what real
   users hate and ask for — a reference product's or your own product's public
   reviews — from linked, verbatim quotes, never invented ones; original mode
@@ -173,28 +176,21 @@ for competitive analysis and "build our own version of X":
   from the goal angle and records manual artifact checks when no reference
   identity exists.
 
-Unlike first-party skills, these directories carry tools and tests and are
-recorded in the `[[skills]]` provenance ledger in `project.toml`: local
-content digests, upstream source and revision, review date, project-local
-permissions, and a concrete rollback. The ledger `purpose` names the upstream
-skill each local skill adapts, because adapted skills may be renamed. Any
-change inside one of these directories must update its digest in the same
-change. For an isolated skill copy, include the full
-[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) in that bundle; a
-link alone is insufficient.
+Unlike first-party skills, these directories carry tools and tests and live in
+`[[skills]]` in `project.toml` (digest, source, revision, review date,
+permissions, rollback; `purpose` names the adapted upstream skill). Any edit
+inside them must update the digest in the same change. An isolated copy must
+include [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), not just link
+to it.
 
 ## Reviewed security-audit tree
 
 [`security-audit`](./security-audit.md) is a vendored Cloudflare tree; its
-provenance, boundaries, and rollback live in that owner page.
+provenance, boundaries, and rollback live on that page.
 
-Upstream skills reviewed and declined for this template, because the template's
-own documents and reviewed global skills already own those procedures:
-`replica-architect` (see [`STACK-DECISION.md`](./STACK-DECISION.md) and
-`codebase-design`), `replica-build` and `replica-test` (see the build/repair
-loop in `AGENTS.md` and `tdd`), `replica-backend` (see
-[`security.md`](./security.md)), `replica-launch` (see `frontend-design`) and
-`replica-deploy` (see [`production.md`](./production.md)), plus the
-store-listing linter `listing.py`, which only pays off once a project has an
-App Store or Google Play surface — then discover it from the pinned upstream
-revision.
+Declined upstream skills (already owned here): `replica-architect`
+([`STACK-DECISION.md`](./STACK-DECISION.md), `codebase-design`), `replica-build`
+and `replica-test` (`AGENTS.md`, `tdd`), `replica-backend`
+([`security.md`](./security.md)), `replica-launch` (`frontend-design`),
+`replica-deploy` ([`production.md`](./production.md)), and `listing.py` (pull
+from the pinned revision once an app-store surface exists).

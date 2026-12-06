@@ -9,16 +9,12 @@ maintenance rules here are **executed**, not remembered: lifecycle hooks,
 checks in `make check`, and a scheduled gardener. Every mechanism is a
 standard-library command in `tools/kit/`, so it works with any agent host.
 
-This page owns the enforcement machinery: what makes a check block, the hooks
-that run it, and the ceremony a change earns by risk. The rules the machinery
-enforces live beside their code — doc-code bindings in
-[`bindings.md`](./bindings.md), markers and file hygiene in
-[`hygiene.md`](./hygiene.md), generated files in
-[`generated-files.md`](./generated-files.md), capabilities and configuration in
-[`capabilities.md`](./capabilities.md), template updates in
-[`kit-update.md`](./kit-update.md), evals and trials in [`evals.md`](./evals.md),
-issue rules in [`ISSUE_TEMPLATE.md`](./ISSUE_TEMPLATE.md), and error-ledger
-rules in [`operations.md`](./operations.md).
+This page owns the enforcement machinery: what makes a check block, lifecycle
+hooks, and ceremony by risk/reversibility. Detailed rules live in their owner
+docs: [`bindings.md`](./bindings.md), [`hygiene.md`](./hygiene.md),
+[`generated-files.md`](./generated-files.md), [`capabilities.md`](./capabilities.md),
+[`kit-update.md`](./kit-update.md), [`evals.md`](./evals.md),
+[`ISSUE_TEMPLATE.md`](./ISSUE_TEMPLATE.md), and [`operations.md`](./operations.md).
 
 ## When a check may block
 
@@ -47,22 +43,16 @@ Otherwise **advisory** (`make garden`, the brief) or **automatic fix**
   or per screenshot.
 - **Ceremony scales with risk.** `make risk` decides; a `low` change never
   inherits `high` ceremony.
-- **No calendar rot.** A check must not start failing on an unchanged
-  repository because time passed. Record and review ages (vision, stack
-  decision, skill provenance, critic evidence) fail only `make readiness` from
-  `private-preview` on; an issue's reviewer date never ages, because it
-  belongs to the text it reviewed; during development `make garden` reports
-  them and `make check` fails only on a future date.
-  `make test-future` (also in CI, with `KIT_SLOW=1`) runs the suite 800 days ahead,
-  so a date-pinned fixture fails now, not in two years.
-- **One place decides blocking.** `Registry.blocks`, applied by `checkrun.run_checks`,
-  is the only mechanism that turns a finding into a block: the check's `blocks=`
-  declaration, then the project's downgrade ([`capabilities.md`](./capabilities.md#downgrading-a-check)).
-  Each gate names the checks that fit its change set; the commit hook maps a non-empty result to exit 3, and
-  `make verify` runs `doctor --checks-done` so no check runs twice. Date
-  freshness is one helper, `core.date_out_of_policy`.
-- **Retire what never fires usefully.** A check that only yields bypasses or
-  ritual compliance is demoted or deleted in the next trial review.
+- **No calendar rot.** Checks never start failing on an unchanged repo as time
+  passes. Record ages fail only `make readiness` from `private-preview` on;
+  issue reviewer dates never age; `make garden` advises and `make check` fails
+  only on future dates (`make test-future` tests +800 days).
+- **One place decides blocking.** `Registry.blocks` via `checkrun.run_checks`
+  maps `blocks=` and `[checks]` downgrades. The commit hook maps findings to
+  exit 3; `make verify` runs `doctor --checks-done` so no check runs twice.
+  Date freshness uses one helper, `core.date_out_of_policy`.
+- **Retire what never fires usefully.** Demote or delete noisy checks in the
+  next trial review.
 
 ## Lifecycle (any host)
 
@@ -106,12 +96,18 @@ blocks until the file is fixed or deleted. `hook ...` is dispatched before the
 argparse tree is built, the session brief lists the plugin files, and the hook
 skips only (with a loud warning) when no launcher or Python 3.11+ exists.
 
-## Ceremony by risk
+## Ceremony by risk and reversibility
 
-`make risk` classifies this branch's changed paths with `project.toml [risk]`
-globs: `low` needs `make check` only, `normal` follows the full build and repair
-loop (with a critic for subjective or commandless work), and `high` (CI, tooling, agent instructions, security, auth, and migrations by default) adds an
-independent critic. Tune the globs per project. Never widen `low` to dodge a gate.
+`make risk` classifies changed paths via `project.toml [risk]` globs: `low`
+needs `make check`, `normal` runs the build/repair loop (critic for subjective
+or commandless work), and `high` (CI, tooling, agent instructions, security,
+auth, migrations) adds an independent critic. Never widen `low` to dodge a gate.
+
+Match autonomy to **reversibility** too: **two-way doors** (reversible bug
+fixes, refactors, perf wins, tests, dependency cleanup) run autonomously behind
+automated checks; **one-way doors** (destructive deletes — prefer archive —
+outbound user messages, payments, publishing, schema drops, UI/UX taste and
+product scope) require explicit owner approval.
 
 ### Critic evidence the gate can read
 
@@ -146,8 +142,12 @@ id = "web"
 garden = [["npx", "knip"]]
 ```
 
-The weekly report-only workflow (`.github/workflows/garden.yml`) publishes a job summary. A `doc-gardener` or `implementer` subagent fixes
-findings, one root cause per change (see [`delegation.md`](./delegation.md)).
+The weekly report-only workflow (`.github/workflows/garden.yml`) publishes a job
+summary. Prefer **script-gated maintenance**: run deterministic scripts
+(`make check`, `make garden`, health probes) frequently at zero token cost and
+wake a frontier agent (`doc-gardener` or `implementer`, one root cause per
+change) only when a check trips or on periodic simplify/dependency-diet sweeps
+([`delegation.md`](./delegation.md)).
 
 ## Scale and limits
 

@@ -16,7 +16,8 @@ A change to the kit that lowers the pass rate or raises cost is a regression.
 For changes to the skills or gates, also run a **build trial**:
 `make trial NAME=<request>` copies this working tree into a fresh `make init`
 project outside the repository (or, for `mode = "adopt"`, an existing codebase
-from `seed` that then runs `make adopt`), gives `claude -p` (Sonnet by
+from `seed` whose pinned dependencies under `.agents/trials/seeds/` stay current,
+which then runs `make adopt`), gives `claude -p` (Sonnet by
 default, `BUDGET=` caps spend) the owner's request from
 `.agents/trials/<request>.toml`, and writes `.agent/trials/<run>/report.md`:
 spend, turns, kit commands, every gate block, failed kit command, bypass, and

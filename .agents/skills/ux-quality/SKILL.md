@@ -1,15 +1,14 @@
 ---
 name: ux-quality
-description: "The UI/UX bar for building and reviewing interfaces: platform conventions (Apple HIG, Material), design tokens, every screen state, accessibility, ethical onboarding and persuasion, and screenshot review at real device sizes. Use whenever a change touches what users see or tap."
+description: "The UI/UX bar for building and reviewing interfaces: the owner's visual-first, borderless, Apple/Google-style look, platform conventions, tokens, every screen state, accessibility, ethical onboarding, and screenshot review at real device sizes. Use whenever a change touches what users see or tap."
 pack: product
 ---
 
 # UX quality
 
 The bar for anything users see or touch. Builders apply it while working; the
-`critic` role reviews against the same list. Project-specific choices live in
-`docs/design.md` (created by `product-kickoff`) and override nothing here
-silently: record deliberate deviations there.
+`critic` role reviews against it. Project choices live in `docs/design.md`
+(from `product-kickoff`); record deliberate deviations there.
 
 ## Foundations
 
@@ -21,119 +20,133 @@ silently: record deliberate deviations there.
   never ad-hoc values. Check contrast with
   `python3 .agents/skills/design-tokens/contrast.py <tokens file>`.
 - **Hierarchy:** one primary action per screen, a consistent spacing scale,
-  readable body text (16 px on the web, Dynamic Type on Apple platforms).
+  readable body text (16 px web, Dynamic Type on Apple platforms).
+
+## Default taste: visual first
+
+The owner's look unless `docs/design.md` says otherwise. Read
+[`references/visual-first.md`](references/visual-first.md) before designing a
+screen (numbers, graph spec, captures) and
+[`references/feature-map.md`](references/feature-map.md) for shared feature
+vocabulary and state-chart verification.
+
+- **Show, do not tell:** lead with a graph, diagram or live visual; text is a
+  1-4 word label, detail behind "More".
+- **Specific, with options:** real names and numbers; 2-4 previewable options
+  at a decision, the best preselected.
+- **Shade, not borders:** depth from surface tiers and soft shadow; no
+  outlines, dividers, boxed inputs or one-sided accent borders (focus ring
+  excepted).
+- **Apple neutrals, Google-clear accents:** the `design-tokens` palette, light
+  and dark.
+- **An interface:** everything reacts, with satisfying, purposeful motion;
+  reduced motion respected.
+- **Connected data gets a graph view:** clusters, Colour by, legend as filter.
+- **Impress by polish, not volume;** never overcomplicate.
+- **Verify visually:** light and dark, every state, mid-transition frames.
 
 ## Visual bar: designed, not assembled
 
 - **Build on proven parts:** a component library and one icon set that fit the
-  stack (for example shadcn/ui or Radix with Lucide on the web; native controls
-  and SF Symbols or Material Symbols on mobile), styled by the tokens.
-- **Rhythm:** a 4 or 8 point spacing scale, three or four type sizes with a
-  clear hierarchy, one accent colour used sparingly, consistent radius and
-  elevation.
-- **Real content:** real copy, names, and data shapes; never lorem ipsum or
-  framework defaults (favicon, titles, starter pages).
-- **Life:** subtle motion (150-250 ms) on state changes, immediate feedback on
-  every tap, empty states with a helpful next action.
-- **Redesign options** for an existing screen are real renders of the app with
-  its own components, icons and tokens, changing only what is in question;
-  screenshot the current page first, then show several distinct options.
-- **Benchmark:** put your screenshots next to the design references in
-  `docs/product/research.md`. If yours would look out of place among them,
-  iterate before moving on.
+  stack (shadcn/ui or Radix with Lucide on the web; native controls with SF
+  Symbols or Material Symbols on mobile), styled by the tokens.
+- **Rhythm:** a 4 or 8 point scale, three or four type sizes, one accent
+  colour, consistent radius and elevation.
+- **Real content:** real copy, names and data; never lorem ipsum or framework
+  defaults (favicon, titles, starter pages).
+- **Redesign options** are real renders with the app's own components and
+  tokens, changing only what is in question: screenshot the current page, then
+  show several distinct options.
+- **Benchmark:** compare your screenshots with `docs/product/research.md`
+  references; iterate if yours look out of place.
 
 ## Avoid the generic AI look
 
 Defaults a model reaches for when the brief leaves the look free; each needs a
-reason from the product, not habit. A recorded brief in `docs/design.md` wins.
+product reason, not habit. A brief in `docs/design.md` wins.
 
 - **Palette:** purple/indigo gradients; near-black with one neon accent and
-  glowing edges; warm cream ground with serif display and a terracotta
-  accent. If the look can be guessed from the category alone, redo it. Pick
-  light or dark from where and when it is used, not the category.
+  glowing edges; warm cream with serif display and terracotta accent. If the
+  category alone predicts the look, redo it; pick light or dark from use.
 - **Type:** one overused display face (Inter as display, Space Grotesk,
-  Fraunces, Playfair, DM Sans), gradient text, a kicker/eyebrow above every
-  heading, mono type as a "technical" costume, 01/02/03 section numbers.
+  Fraunces, Playfair, DM Sans), gradient text, an eyebrow above every heading,
+  mono type as a "technical" costume, 01/02/03 section numbers.
 - **Layout:** rows of same-size icon + heading + text cards, nested cards,
-  the big-number hero-metric block, a modal for a task that needs no
-  interruption, oversized padding everywhere.
-- **Surface:** decorative glass/blur, coloured `border-left` accents on cards
-  and alerts, hard offset shadows outside a deliberately neobrutalist world,
-  maximum rounding on everything, sparkline/ring filler instead of content.
-- **Icons:** emoji or unicode glyphs as icons; mix of stroke weights.
-- **Unthemed defaults:** browser text selection, caret, scrollbars, focus
-  rings, and untabulated numerals in data tables; style them from the tokens.
-- **Motion:** the same entrance animation on every section; one authored
-  moment beats scattered effects.
+  the big-number hero block, a modal for a task needing no interruption,
+  oversized padding.
+- **Surface:** any border or divider used to separate things, above all
+  one-sided accent borders on cards, alerts and tabs; decorative glass/blur,
+  hard offset shadows (outside neobrutalism), maximum rounding, sparkline/ring
+  filler instead of content.
+- **Text:** paragraphs where a graph, shape or option set would do; a heading
+  plus a sentence under every card.
+- **Icons:** emoji or unicode glyphs; mixed strokes.
+- **Unthemed defaults:** browser selection, caret, scrollbars, focus rings,
+  untabulated numerals in data tables; style them from the tokens.
+- **Motion:** one entrance animation repeated on every section, or loops that
+  carry no state; feedback everywhere, one authored moment per screen.
+- **Automated tell check:** `python3 .agents/skills/ux-quality/check_tells.py <tokens.json> [--strict]` flags default AI colours/fonts in `known-tells.json` unless in `allow_tells`.
 
 ## Every screen has every state
 
-Empty, loading (skeletons over spinners), error (what happened and how to
-recover), offline, partial data, success, long or localized content, and
-permission denied. A screen with only the happy path is not done.
+Empty (preview + next action), loading (skeletons over spinners), error (what
+happened + recovery), offline, partial data, success, long/localized text,
+permission denied. Happy path only is not done.
 
 ## Accessibility is part of done
 
 WCAG 2.2 AA contrast; touch targets of at least 44 pt (iOS) or 48 dp
 (Android); screen-reader labels; logical focus and keyboard order; respect
 reduced motion; layouts survive 200% text size; never use colour alone.
-Prove large text with a capture taken at that size, never a default-size one:
-`xcrun simctl ui booted content_size accessibility-extra-large` (reset with
-`large`), `adb shell settings put system font_scale 2.0`, or browser zoom 200%.
+Prove large text with a capture at that size: `xcrun simctl ui booted
+content_size accessibility-extra-large` (reset `large`), `adb shell settings
+put system font_scale 2.0`, or browser zoom 200%.
 
 ## Onboarding and user psychology, used ethically
 
-- **Time to value:** let people do the core thing before sign-up when
-  possible; ask for permissions in context, with the reason.
+- **Time to value:** the core thing before sign-up; permissions in context,
+  with the reason.
 - **Lower effort:** progressive disclosure, good defaults, few fields,
   recognition over recall, visible progress.
-- **Feedback:** respond within about 100 ms; optimistic updates where safe;
-  prefer undo over confirmation dialogs.
+- **Feedback:** within about 100 ms; optimistic updates where safe; undo over
+  confirmation dialogs.
 - **Never deceive:** no dark patterns (confirmshaming, hidden costs, forced
-  continuity, pre-checked consent, fake urgency or social proof). Privacy and
-  cancel choices get equal visual weight.
+  continuity, pre-checked consent, fake urgency or proof). Privacy and cancel
+  choices get equal visual weight.
 
 ## Copy
 
 Plain and specific; buttons start with a verb; errors say what happened and
-what to do next; no blame, no jargon.
+what to do next; no blame or jargon.
 
 ## Review loop (vision-capable reviewer)
 
-Vocabulary: **audit** is measurable (contrast, states, targets, responsive,
-performance via `web-quality`) and fixes nothing; **critique** is judgment
-(hierarchy, fit to the product, specificity, cognitive load: more than four
-visible choices at a decision point is a finding; run it with the `critic`
-role, not the builder); **polish** fixes what both found, in this order:
-blocked or inaccessible tasks, missing states, system drift, visual detail.
-Steps 1-2 below are audit and critique, step 3 is polish.
+**Audit** is measurable (contrast, states, targets, responsive, performance via
+`web-quality`) and fixes nothing; **critique** is judgment (hierarchy, fit,
+specificity, cognitive load: more than four visible choices at a decision is a
+finding; the `critic` role runs it, not the builder); **polish** fixes both, in
+order: blocked or inaccessible tasks, missing states, system drift, visual
+detail. Steps 1-2 audit and critique; step 3 polishes.
 
+1. Run `make ui-review` (`docs/building.md`) plus `references/visual-first.md`
+   captures (light/dark, states, motion frames; simulator/emulator for native).
+   Without a browser, ask the owner for screenshots; never claim an unrun review.
+2. Open every screenshot (you or vision-capable `critic`) against this list,
+   `docs/design.md`, the mockup and references; count borders and words. Record
+   findings in `docs/product/ui-reviews.md`; set `Verdict: pass` only with zero
+   blockers (required to close a UI feature and before release).
+3. Fix, re-screenshot, and compare before/after with `parity-check`'s
+   `imgdiff.py --mode pixel` at the same viewport/state.
+4. Walk key flows as a first-time user: count steps to first value.
 
-1. Run `make ui-review` (mechanics in `docs/building.md`). For native apps
-   use the simulator or emulator. Without a browser, say so and ask the owner for
-   screenshots; never claim a visual review you did not do.
-2. Open every screenshot (you or the `critic` role, vision-capable) and compare
-   it with this list, `docs/design.md`, the approved mockup, and the design
-   references. In the run's entry in `docs/product/ui-reviews.md`, write
-   findings and set `Verdict: pass` only when nothing blocks. A passing review
-   of the current code closes a UI feature and is required before release.
-3. Fix, re-screenshot, and use `parity-check`'s `imgdiff.py --mode pixel` at the
-   same viewport and state to catch unintended changes (layout mode ignores
-   colour and text).
-4. For key flows, walk through as a first-time user: count steps and time to
-   the first moment of value.
-
-**UI UX Pro Max** (`make upstream ID=ui-ux-pro-max-design-intel`): CSV data
-of visual styles, palettes, font pairings, chart types, motion timings and
-do/don't UX rules per product category. Pull the one CSV for the decision in
-front of you when the brief in `docs/design.md` leaves a style, palette,
-pairing or chart choice open and you would otherwise guess; skip it when the
-brief or tokens already decide. Read the CSV as data; never run its script.
+**UI UX Pro Max** (`make upstream ID=ui-ux-pro-max-design-intel`): style,
+palette, font, chart, motion CSVs when `docs/design.md` leaves a choice open
+(read as data; never run its script). **Impeccable**
+(`make upstream ID=impeccable-frontend-polish`): pull the one dimension a
+screen failed in review (typeset, layout, colorize, animate, harden, polish).
 
 ## Done when
 
-You ran the real build and looked at it, every state exists, contrast and
-accessibility checks pass, screenshots were reviewed with no blocker, and
-deviations are recorded in `docs/design.md`.
-
-Impeccable (`make upstream ID=impeccable-frontend-polish`): one reference per design dimension (typeset, layout, colorize, animate, harden, polish). Pull the file for the dimension a screen failed in review; skip when it passed.
+Real build rendered and inspected (before/after for UI changes), every state
+exists, contrast and a11y pass, screenshots reviewed with zero blockers, and
+deviations live in `docs/design.md`.

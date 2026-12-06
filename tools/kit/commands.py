@@ -224,12 +224,13 @@ def ci_status(root: Path, args) -> int:
     return 1 if state == "red" else 0
 
 
-@command("ci-local", "Run every locally reproducible workflow job on this exact tree before a push "
-         "(PASS/FAIL/SKIP; repoctl exits 3 when incomplete)", group="when-needed",
-         usage='make ci-local [GROUP="verify"] [CHECK=1|LIST=1|PLAN=1|BLESS=1] [ALLOW_SKIP=1] [SLOW=1] [DIRTY=1]',
+@command("ci-local", "Run locally reproducible workflow jobs on this exact tree (reuses clean-tree passes; FRESH=1 reruns)", group="when-needed",
+         usage='make ci-local [GROUP="verify"] [CHANGED=1] [FRESH=1] [CHECK=1|LIST=1|PLAN=1|BLESS=1] [ALLOW_SKIP=1] [SLOW=1] [DIRTY=1]',
          args=(
     arg("--group", default="", var="GROUP",
         help="only these groups (space- or comma-separated); default runs every mapped job"),
+    arg("--changed", action="store_true", var="CHANGED", help="run only jobs whose paths match this branch's diff (fast loop)"),
+    arg("--fresh", action="store_true", var="FRESH", help="ignore cached clean-tree passes and rerun selected jobs"),
     arg("--check", action="store_true", var="CHECK", help="validate the manifest against the workflows; run nothing"),
     arg("--list", action="store_true", dest="list_jobs", var="LIST", help="print the plan without running"),
     arg("--plan", action="store_true", dest="plan_only", var="PLAN", help="print the plan and each job's resolved state"),
@@ -238,11 +239,52 @@ def ci_status(root: Path, args) -> int:
     arg("--slow", action="store_true", var="SLOW", help="run jobs marked slow (also CI_LOCAL_SLOW=1)"),
     arg("--dirty", action="store_true", var="DIRTY", help="allow a dirty tree (the run is recorded as unverified)"),
     arg("--guard", action="store_true", help="pre-push policy: read the last run, never execute jobs"),
+    arg("--record-pass", default="", help="record a clean-tree job pass (workflow:job) into tree-cache"),
 ))
 def ci_local(root: Path, args) -> int:
     return localci.run(root, localci.Options(
         group=args.group, check=args.check, list_jobs=args.list_jobs, plan_only=args.plan_only,
-        bless=args.bless, allow_skip=args.allow_skip, slow=args.slow, dirty=args.dirty, guard=args.guard))
+        bless=args.bless, allow_skip=args.allow_skip, slow=args.slow, dirty=args.dirty,
+        guard=args.guard, fresh=args.fresh, changed=args.changed, record_pass=args.record_pass))
+
+
+@command("graph", "Show the module dependency graph, blast radius for TARGET, or a Mermaid diagram (FORMAT=mermaid)",
+         group="when-needed", usage='make graph [TARGET="src/core"] [FORMAT=text|mermaid]',
+         args=(
+    arg("--target", default="", var="TARGET", help="file or directory to inspect imports and reverse importers (blast radius)"),
+    arg("--format", default="text", choices=["text", "mermaid"], var="FORMAT", help="output format: text or mermaid"),
+))
+def graph_command(root: Path, args) -> None:
+    from .depgraph import render_graph
+    print(render_graph(root, target=args.target, fmt=args.format))
+
+
+@command("guardrail", "Turn a correction into a [[guardrails.ban]] or [[architecture.rules]] check and scan existing code",
+         group="extend", usage='make guardrail ID=x PATTERN="..." MSG="..." [PATHS=...] [ALLOW=...] | FROM=... FORBID=... MSG=...',
+         args=(
+    arg("--id", default="", var="ID", help="ban rule id (lowercase kebab/snake)"),
+    arg("--pattern", default="", var="PATTERN", help="regex to ban"),
+    arg("--paths", default="", var="PATHS", help="comma/space globs for ban scope"),
+    arg("--from", dest="src", default="", var="FROM", help="source layer glob(s) for boundary rule"),
+    arg("--forbid", default="", var="FORBID", help="forbidden target layer glob(s)"),
+    arg("--allow", default="", var="ALLOW", help="optional bridge/exemption glob(s)"),
+    arg("--msg", required=True, var="MSG", hint='Add root-cause fix message: MSG="Use X instead"'),
+))
+def guardrail_command(root: Path, args) -> None:
+    from .guardrails import add_from_args
+    lines = add_from_args(root, {"id": args.id, "pattern": args.pattern, "paths": args.paths, "src": args.src,
+                                 "forbid": args.forbid, "allow": args.allow, "msg": args.msg})
+    print("\n".join(lines))
+
+
+@command("rebase-check", "Compare branch with default, flag overlapping files, and optionally rebase (APPLY=1)",
+         group="when-needed", usage="make rebase-check [APPLY=1]",
+         args=(arg("--apply", action="store_true", var="APPLY", help="rebase clean tree onto default branch"),))
+def rebase_check_command(root: Path, args) -> int:
+    from .gitsync import rebase_check
+    code, message = rebase_check(root, apply=args.apply)
+    print(message)
+    return code
 
 
 @command("ci-doctor", "Show the tools each local CI job needs, the detected versions, and the declared minimums",

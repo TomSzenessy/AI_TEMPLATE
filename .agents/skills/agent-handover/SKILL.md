@@ -15,8 +15,11 @@ For a short self-contained change, use the normal issue and verification loop.
    and `.agent/checkpoint.md` holds the last pre-compaction snapshot.
 2. Compare it with the current branch, working tree, manifest, and linked issue.
    Treat the working tree and current repository state as authoritative when
-   they disagree.
-3. Preserve unrelated uncommitted changes and secrets boundaries.
+   they disagree. If resuming a branch or worktree older than a day, rebase onto
+   the default branch and re-verify whether the issue still exists before editing.
+3. Preserve unrelated uncommitted changes and secrets boundaries. Persist
+   blockers, dependencies, and handoff state in issues or `HANDOVER.md` — chat
+   history vanishes on compaction.
 
 ## While working
 

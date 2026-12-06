@@ -601,5 +601,99 @@ class TemplateManifestTests(unittest.TestCase):
         self.assertLess(len(block.splitlines()), workflows / 2)
 
 
+class LocalCiCachingAndChangedTests(LocalCIBase):
+    """Tree-hash caching avoids redundant reruns on an identical tree; CHANGED=1 stays partial."""
+
+    def test_clean_tree_reuses_passing_job_and_fresh_reruns(self) -> None:
+        code, first = self.run_ci()
+        self.assertEqual(code, 0, first)
+        self.assertNotIn("CACHED", first)
+        code, second = self.run_ci()
+        self.assertEqual(code, 0, second)
+        self.assertIn("CACHED", second)
+        code, fresh = self.run_ci(fresh=True)
+        self.assertEqual(code, 0, fresh)
+        self.assertNotIn("CACHED", fresh)
+
+    def test_partial_group_runs_accumulate_clean_tree_cache(self) -> None:
+        two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish")
+        self.write_manifest(manifest(two_jobs))
+        code, first = self.run_ci(group="backend")
+        self.assertEqual(code, 0, first)
+        code, second = self.run_ci(group="frontend")
+        self.assertEqual(code, 0, second)
+        code, full = self.run_ci()
+        self.assertEqual(code, 0, full)
+        self.assertEqual(full.count("CACHED"), 2, full)
+        self.assertFalse(self.last_run().get("partial"))
+
+    def test_fresh_failure_evicts_cached_pass_and_record_pass_checks_exact_command(self) -> None:
+        # record_pass must NOT cache a job whose commands differ from (("make", "verify"),)
+        flag = self.root / ".git" / "fail-now"
+        cmd = f'[["python3", "-c", "import pathlib, sys; sys.exit(1 if pathlib.Path(\'{flag.as_posix()}\').exists() else 0)"]]'
+        self.write_manifest(manifest(mapped(commands=cmd), not_local()))
+        code, _ = self.run_ci(record_pass=f"{WORKFLOW_PATH}:verify")
+        self.assertEqual(code, 0)
+        code, out = self.run_ci()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("CACHED", out)  # different command was NOT falsely cached
+        # Now job IS cached from the real run; toggle failure and verify FRESH=1 evicts it
+        flag.write_text("1", encoding="utf-8")
+        code, out = self.run_ci(fresh=True)
+        self.assertEqual(code, 1, out)
+        code, out = self.run_ci()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("CACHED", out)
+        # Exact (("make", "verify"),) job IS recorded by record_pass when clean and not KIT_INNER
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        code, _ = self.run_ci(record_pass=f"{WORKFLOW_PATH}:verify")
+        self.assertEqual(code, 0)
+        code, out = self.run_ci()
+        self.assertEqual(code, 0, out)
+        self.assertIn("CACHED", out)
+
+    def _record_pass_cached(self, **env) -> set:
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        _, tree = localci._git_head(self.root)
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(localci.record_job_pass(self.root, f"{WORKFLOW_PATH}:verify"), 0)
+        return localci._cached_passing(self.root, tree)
+
+    def test_record_pass_writes_the_cache_on_a_clean_outer_run(self) -> None:
+        self.assertEqual(len(self._record_pass_cached(KIT_INNER="")), 1)
+
+    def test_record_pass_is_a_noop_inside_an_inner_run(self) -> None:
+        self.assertEqual(self._record_pass_cached(KIT_INNER="1"), set())
+
+    def test_record_pass_is_a_noop_on_a_dirty_tree(self) -> None:
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        self.write("scratch.txt", "uncommitted\n")
+        _, tree = localci._git_head(self.root)
+        with mock.patch.dict(os.environ, {"KIT_INNER": ""}):
+            self.assertEqual(localci.record_job_pass(self.root, f"{WORKFLOW_PATH}:verify"), 0)
+        self.assertEqual(localci._cached_passing(self.root, tree), set())
+
+    def test_record_pass_ignores_a_malformed_or_unknown_job_spec(self) -> None:
+        self.write_manifest(manifest(mapped(commands='[["make", "verify"]]'), not_local()))
+        _, tree = localci._git_head(self.root)
+        with mock.patch.dict(os.environ, {"KIT_INNER": ""}):
+            for spec in ("no-colon", f"{WORKFLOW_PATH}:missing", "other.yml:verify"):
+                self.assertEqual(localci.record_job_pass(self.root, spec), 0)
+        self.assertEqual(localci._cached_passing(self.root, tree), set())
+
+    def test_changed_filters_by_paths_and_marks_run_partial_for_guard(self) -> None:
+        two_jobs = mapped(group="backend", name="verify") + "\n" + mapped(group="frontend", name="publish") + 'paths = ["frontend/**"]\n'
+        self.write_manifest(manifest(two_jobs, guard=True))
+        self.git("checkout", "-b", "feat/backend")
+        self.write("backend/app.py", "x = 1\n")
+        self.commit("backend change")
+        code, out = self.run_ci(changed=True)
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.last_run().get("partial"))
+        guard_code, guard_out = self.run_guard()
+        self.assertNotEqual(guard_code, 0)
+        self.assertIn("partial", guard_out)
+
+
 if __name__ == "__main__":
     unittest.main()

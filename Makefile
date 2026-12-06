@@ -22,7 +22,7 @@ SKILL_TEST_SUITES := $(wildcard .agents/skills/*/tests)
 
 .DEFAULT_GOAL := help
 
-.PHONY: python-check test test-slow test-future verify done
+.PHONY: python-check test test-fast test-slow test-future verify done
 
 python-check:
 	@test -n "$(PYTHON)" && $(PYTHON) -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null || { echo "Needs Python 3.11+ (found: '$(PYTHON)'); install python3.11 or newer, or run: make PYTHON=/path/to/python3.11 ..." >&2; exit 1; }
@@ -32,13 +32,17 @@ test: python-check
 ifeq ($(KIT_INNER):$(KIT_SLOW),1:)
 	$(PYTHON) -m unittest discover -s tools/tests -p 'test_repoctl.py' -k init
 	$(PYTHON) -m unittest discover -s tools/tests -p 'test_kit_*.py' -k GlobTests -k HygieneTests -k AdapterTests
-else
-	$(PYTHON) -m unittest discover -s tools/tests -p 'test_*.py'
-endif
 	@for suite in $(SKILL_TEST_SUITES); do \
 	  echo "-- $$suite"; \
 	  $(PYTHON) -m unittest discover -s "$$suite" -p 'test_*.py' || exit 1; \
 	done
+else
+	$(PYTHON) tools/run_tests.py $(if $(JOBS),--jobs "$(JOBS)",)
+endif
+
+# Sub-10-second inner-loop suite: pure unit + skill tests, skipping heavy temp-repo integration suites.
+test-fast: python-check
+	$(PYTHON) tools/run_tests.py --fast $(if $(JOBS),--jobs "$(JOBS)",)
 
 # The full suite including the full inner runs (golden-path and adopt tests re-run the suite in a new project).
 test-slow: python-check
@@ -52,6 +56,7 @@ verify: python-check
 	$(MAKE) --no-print-directory test
 	$(REPOCTL) verify
 	$(REPOCTL) doctor --checks-done
+	@$(REPOCTL) ci-local --record-pass .github/workflows/ci.yml:verify
 
 # The one completion command: heal derived files, run the change gate, then
 # everything CI runs. Prints the risk tier so the right review follows.
@@ -65,17 +70,20 @@ done: python-check
 # (tools/kit/commands.py and .agents/commands/). Make variables reach repoctl as
 # quoted data, never as shell source. Edit the declaration, not this block.
 # <repoctl:commands>
-.PHONY: start next where ui-review new similar capabilities risk kit-report upstream kit-publish ci-status ci-local ci-doctor pull-first ready integrate handover map garden sync issue review-packet incident init adopt kit-update check doctor readiness inventory resources skill-digest validate labels github-sync eval trial help
+.PHONY: start next where ui-review new similar capabilities risk kit-report upstream kit-publish ci-status ci-local graph guardrail rebase-check ci-doctor pull-first ready integrate handover map garden sync issue review-packet incident init adopt kit-update check doctor readiness inventory resources skill-digest validate labels github-sync eval trial help
 
 export KIT_IN_ACCESS = $(if $(filter command line,$(origin ACCESS)),$(value ACCESS))
 export KIT_IN_AGENT = $(if $(filter command line,$(origin AGENT)),$(value AGENT))
+export KIT_IN_ALLOW = $(if $(filter command line,$(origin ALLOW)),$(value ALLOW))
 export KIT_IN_ALLOW_SKIP = $(if $(filter command line,$(origin ALLOW_SKIP)),$(value ALLOW_SKIP))
 export KIT_IN_ANSWERS = $(if $(filter command line,$(origin ANSWERS)),$(value ANSWERS))
+export KIT_IN_APPLY = $(if $(filter command line,$(origin APPLY)),$(value APPLY))
 export KIT_IN_AREA = $(if $(filter command line,$(origin AREA)),$(value AREA))
 export KIT_IN_BLESS = $(if $(filter command line,$(origin BLESS)),$(value BLESS))
 export KIT_IN_BODY = $(if $(filter command line,$(origin BODY)),$(value BODY))
 export KIT_IN_BRANCHES = $(if $(filter command line,$(origin BRANCHES)),$(value BRANCHES))
 export KIT_IN_BUDGET = $(if $(filter command line,$(origin BUDGET)),$(value BUDGET))
+export KIT_IN_CHANGED = $(if $(filter command line,$(origin CHANGED)),$(value CHANGED))
 export KIT_IN_CHECK = $(if $(filter command line,$(origin CHECK)),$(value CHECK))
 export KIT_IN_CHECK_ONLY = $(if $(filter command line,$(origin CHECK_ONLY)),$(value CHECK_ONLY))
 export KIT_IN_CODE = $(if $(filter command line,$(origin CODE)),$(value CODE))
@@ -85,7 +93,11 @@ export KIT_IN_CONSENT = $(if $(filter command line,$(origin CONSENT)),$(value CO
 export KIT_IN_COVERS = $(if $(filter command line,$(origin COVERS)),$(value COVERS))
 export KIT_IN_DESC = $(if $(filter command line,$(origin DESC)),$(value DESC))
 export KIT_IN_DIRTY = $(if $(filter command line,$(origin DIRTY)),$(value DIRTY))
+export KIT_IN_FORBID = $(if $(filter command line,$(origin FORBID)),$(value FORBID))
 export KIT_IN_FORCE = $(if $(filter command line,$(origin FORCE)),$(value FORCE))
+export KIT_IN_FORMAT = $(if $(filter command line,$(origin FORMAT)),$(value FORMAT))
+export KIT_IN_FRESH = $(if $(filter command line,$(origin FRESH)),$(value FRESH))
+export KIT_IN_FROM = $(if $(filter command line,$(origin FROM)),$(value FROM))
 export KIT_IN_GATE = $(if $(filter command line,$(origin GATE)),$(value GATE))
 export KIT_IN_GROUP = $(if $(filter command line,$(origin GROUP)),$(value GROUP))
 export KIT_IN_GUIDED = $(if $(filter command line,$(origin GUIDED)),$(value GUIDED))
@@ -96,9 +108,12 @@ export KIT_IN_KIT = $(if $(filter command line,$(origin KIT)),$(value KIT))
 export KIT_IN_KIT_REF = $(if $(filter command line,$(origin KIT_REF)),$(value KIT_REF))
 export KIT_IN_LIST = $(if $(filter command line,$(origin LIST)),$(value LIST))
 export KIT_IN_MODEL = $(if $(filter command line,$(origin MODEL)),$(value MODEL))
+export KIT_IN_MSG = $(if $(filter command line,$(origin MSG)),$(value MSG))
 export KIT_IN_NAME = $(if $(filter command line,$(origin NAME)),$(value NAME))
 export KIT_IN_OWNER = $(if $(filter command line,$(origin OWNER)),$(value OWNER))
 export KIT_IN_PACK = $(if $(filter command line,$(origin PACK)),$(value PACK))
+export KIT_IN_PATHS = $(if $(filter command line,$(origin PATHS)),$(value PATHS))
+export KIT_IN_PATTERN = $(if $(filter command line,$(origin PATTERN)),$(value PATTERN))
 export KIT_IN_PLAN = $(if $(filter command line,$(origin PLAN)),$(value PLAN))
 export KIT_IN_PRIORITY = $(if $(filter command line,$(origin PRIORITY)),$(value PRIORITY))
 export KIT_IN_PUBLIC_REVIEWED = $(if $(filter command line,$(origin PUBLIC_REVIEWED)),$(value PUBLIC_REVIEWED))
@@ -112,6 +127,7 @@ export KIT_IN_SLOW = $(if $(filter command line,$(origin SLOW)),$(value SLOW))
 export KIT_IN_STATUS = $(if $(filter command line,$(origin STATUS)),$(value STATUS))
 export KIT_IN_SUMMARY = $(if $(filter command line,$(origin SUMMARY)),$(value SUMMARY))
 export KIT_IN_SURFACE = $(if $(filter command line,$(origin SURFACE)),$(value SURFACE))
+export KIT_IN_TARGET = $(if $(filter command line,$(origin TARGET)),$(value TARGET))
 export KIT_IN_TASKS = $(if $(filter command line,$(origin TASKS)),$(value TASKS))
 export KIT_IN_TIER = $(if $(filter command line,$(origin TIER)),$(value TIER))
 export KIT_IN_TITLE = $(if $(filter command line,$(origin TITLE)),$(value TITLE))
@@ -162,7 +178,17 @@ ci-status: python-check
 	@$(REPOCTL) ci-status
 
 ci-local: python-check
-	@$(REPOCTL) ci-local $(if $(KIT_IN_GROUP),--group "$${KIT_IN_GROUP}",) $(if $(filter 1 yes true,$(KIT_IN_CHECK)),--check,) $(if $(filter 1 yes true,$(KIT_IN_LIST)),--list,) $(if $(filter 1 yes true,$(KIT_IN_PLAN)),--plan,) $(if $(filter 1 yes true,$(KIT_IN_BLESS)),--bless,) $(if $(filter 1 yes true,$(KIT_IN_ALLOW_SKIP)),--allow-skip,) $(if $(filter 1 yes true,$(KIT_IN_SLOW)),--slow,) $(if $(filter 1 yes true,$(KIT_IN_DIRTY)),--dirty,)
+	@$(REPOCTL) ci-local $(if $(KIT_IN_GROUP),--group "$${KIT_IN_GROUP}",) $(if $(filter 1 yes true,$(KIT_IN_CHANGED)),--changed,) $(if $(filter 1 yes true,$(KIT_IN_FRESH)),--fresh,) $(if $(filter 1 yes true,$(KIT_IN_CHECK)),--check,) $(if $(filter 1 yes true,$(KIT_IN_LIST)),--list,) $(if $(filter 1 yes true,$(KIT_IN_PLAN)),--plan,) $(if $(filter 1 yes true,$(KIT_IN_BLESS)),--bless,) $(if $(filter 1 yes true,$(KIT_IN_ALLOW_SKIP)),--allow-skip,) $(if $(filter 1 yes true,$(KIT_IN_SLOW)),--slow,) $(if $(filter 1 yes true,$(KIT_IN_DIRTY)),--dirty,)
+
+graph: python-check
+	@$(REPOCTL) graph $(if $(KIT_IN_TARGET),--target "$${KIT_IN_TARGET}",) $(if $(KIT_IN_FORMAT),--format "$${KIT_IN_FORMAT}",)
+
+guardrail: python-check
+	$(if $(KIT_IN_MSG),,$(error Add root-cause fix message: MSG="Use X instead"))
+	@$(REPOCTL) guardrail $(if $(KIT_IN_ID),--id "$${KIT_IN_ID}",) $(if $(KIT_IN_PATTERN),--pattern "$${KIT_IN_PATTERN}",) $(if $(KIT_IN_PATHS),--paths "$${KIT_IN_PATHS}",) $(if $(KIT_IN_FROM),--from "$${KIT_IN_FROM}",) $(if $(KIT_IN_FORBID),--forbid "$${KIT_IN_FORBID}",) $(if $(KIT_IN_ALLOW),--allow "$${KIT_IN_ALLOW}",) $(if $(KIT_IN_MSG),--msg "$${KIT_IN_MSG}",)
+
+rebase-check: python-check
+	@$(REPOCTL) rebase-check $(if $(filter 1 yes true,$(KIT_IN_APPLY)),--apply,)
 
 ci-doctor: python-check
 	@$(REPOCTL) ci-doctor

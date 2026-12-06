@@ -10,13 +10,31 @@ and return contract that every role in [`.agents/agents/`](../.agents/agents/)
 follows. Hosts receive generated adapters (`make sync`); the role files are
 the only copy of the instructions.
 
-## When to delegate
+## When to delegate (coordination ladder)
 
 **Delegate when the subtask needs context of its own or gains from
-independence** (the critic is the case the independence matters most: a fresh
-context cannot rationalize its own work). **Do it directly otherwise** — a
-subagent costs a brief, a context, and a round trip, so a one-file change whose
-brief would be longer than the change is a net loss.
+independence**; **Do it directly otherwise** — a one-file change whose brief
+costs more than the change is a net loss. Start at the simplest level that
+meets the bar and **delegate the work, not the judgment**:
+
+1. **Direct single-agent** — default for small or tightly coupled edits where a
+   brief costs more than the change.
+2. **Ephemeral read-only/parallel subagents** — bounded lookups (`scout`,
+   `researcher`) or independent review (`critic`: a fresh context cannot
+   rationalize its own work). Subagents start blank; put everything they need in
+   the brief.
+3. **Per-task bounded goal/repair loop** — one `implementer` iterating locally
+   (`build -> test -> repair`) against an explicit `Done when` check and turn
+   cap, keeping churn out of the coordinator's context.
+4. **Disjoint parallel slices (issue DAG)** — flat, independent work packages
+   with explicit `Blocked-By` dependencies and separate worktrees. Avoid deep
+   nested parent->child->grandchild chains; scale horizontally with flat scopes
+   and reserve subagents mainly for review and bounded lookup.
+
+**Specialist admission test:** add a new role only when the work is independent,
+needs different context/tools/policy, and beats a single agent on quality,
+coverage, latency, and total review cost. Persist handoffs and blockers in
+issues or `HANDOVER.md` — chat history disappears on compaction.
 
 For substantial, separable work, plan before code: record applicable reviewed skills
 (or a specific no-match reason) in the issue, then assign scoped owners using the
@@ -75,6 +93,10 @@ the orchestrator records the actual outcome or non-trial reason.
 
 ## The critic's verdict and its evidence
 
+A re-review hands the fresh critic the earlier findings as `Prior blockers`, so
+it can check those fixes instead of starting over. How many rounds a build gets
+is set in [`plan-and-build`](../.agents/skills/plan-and-build/SKILL.md).
+
 The critic returns exactly one of two words:
 
 - `blocker` — the work is not done; it goes back for a fix and another pass.
@@ -105,7 +127,9 @@ deep=opus). `web` roles get `Read, Grep, Glob, WebSearch, WebFetch` plus one
 needs `git`, `make where`, and test runs, so their read-only promise is a role
 rule, not a sandbox; `full` is unrestricted.
 Spend deep tiers on judgment (critique, architecture), fast tiers
-on lookup and upkeep. When token cost or report length is the measured
+on lookup and upkeep. **Prefer cross-model review:** when multiple frontier
+model families are available, run `critic` on a different family than the
+builder so blind spots do not repeat. When token cost or report length is the measured
 problem (returns over their word cap, context filling with prose), pull
 Caveman (`make upstream ID=caveman-token-economy`): terse-output and
 context-compression patterns. Its `HONEST-NUMBERS` file says what savings

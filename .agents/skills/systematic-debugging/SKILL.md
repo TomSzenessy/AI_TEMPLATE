@@ -44,11 +44,16 @@ the assumptions and dependencies (config, env, ordering) each side relies on.
 
 ## Phase 3: Hypothesis
 
-1. Write one sentence: "The cause is X because Y" (Y is an observation).
-2. Test it with the smallest change or probe; one variable at a time.
-3. Wrong: discard it, form a new one from the new evidence. Do not stack
+1. Write one sentence: "The cause is X because Y" (Y is an observation) plus an
+   explicit **confidence percentage**.
+2. **Confidence gate:** `>=95%` backed by evidence -> proceed to Phase 4.
+   `<=80%` -> high risk of fixing the wrong thing; gather more data (prefer
+   read-only production logs/metrics/DB roles when available, never write
+   access), seek a second model's opinion, or ask the owner before editing.
+3. Test it with the smallest change or probe; one variable at a time.
+4. Wrong: discard it, form a new one from the new evidence. Do not stack
    fixes on a failed one.
-4. Not understood: say "I do not understand X", research, or ask. Never
+5. Not understood: say "I do not understand X", research, or ask. Never
    pretend.
 
 Separate in your notes: confirmed cause, contributing factors, hypotheses.

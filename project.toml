@@ -78,14 +78,16 @@ measure = true
 [capabilities]
 # First-party skills written in this repository (`make new KIND=skill` adds
 # them here). Third-party skills instead need [[skills]] provenance below.
-local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment-lab", "pitch-from-evidence", "technical-recon", "plan-and-build", "systematic-debugging", "review-practice", "web-quality", "platform-reach", "risky-changes"]
+local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment-lab", "pitch-from-evidence", "technical-recon", "plan-and-build", "systematic-debugging", "review-practice", "web-quality", "platform-reach", "risky-changes", "meeting-intake"]
 
 # [checks.<name>]  A project may downgrade one blocking check it disagrees with; it still runs.
 # severity = "advisory"  (the only value) and reason = "..." (required). Deleting the entry restores blocking.
+# Fast-moving product repos that lean on [architecture], [[guardrails.ban]], and tests can downgrade
+# doc-coupling / stale-docs to advisory here while keeping dead-bindings blocking.
 # Example:
-#   [checks.markdown-links]
+#   [checks.doc-coupling]
 #   severity = "advisory"
-#   reason = "generated docs link to build output that exists only in CI"
+#   reason = "relying on [architecture] and [[guardrails.ban]] for code invariants; review docs in make garden"
 
 [budgets]
 # Byte limits (~4 bytes/token) for files agents load often; make check enforces.
@@ -94,6 +96,32 @@ local_skills = ["product-kickoff", "stack-foundation", "ux-quality", "experiment
 "tools/kit/*.py" = 32000  # keep kit modules agent-sized; add budgets for product code too
 ".agents/agents/*.md" = 3000
 ".agents/skills/*/SKILL.md" = 8000
+
+[architecture]
+# Deterministic dependency graph and layer boundaries (`make check` and `make graph`).
+# Turn recurring structural rules into checked boundaries with root-cause fix messages.
+acyclic = ["tools/kit"]
+acyclic_exempt_lazy = ["tools/kit/commands.py"]
+# [[architecture.rules]]
+# from = "src/ui/**"
+# forbid = "src/server/**"
+# allow = ["src/ui/bridge/**"]
+# reason = "UI must not import server internals; call the typed contract in src/shared/ instead."
+
+# [guardrails]
+# Turn repeated agent corrections into deterministic checks (`make guardrail`, checked by `make check`).
+# strict_bar = true  # opt-in: fail `make check` on newly added unexplained suppressions/skipped tests/empty catches
+# [[guardrails.ban]]
+# id = "no-use-effect"
+# pattern = '\buseEffect\s*\('
+# paths = ["src/app/**"]
+# allow = ["src/framework/**"]
+# message = "Do not use useEffect in product code; derive state during render or use a framework hook."
+
+[autonomy]
+# Machine-readable One-Way vs Two-Way Door boundary (`make risk` prints both).
+autonomous = ["bug fixes", "tests", "refactors", "performance", "dependency cleanup", "doc gardening"]
+owner_gated = ["destructive deletes (archive instead)", "outbound user messages", "payments", "public publishing", "schema drops", "UI/UX taste & product scope"]
 
 [risk]
 # Ceremony tiers for `make risk` (first match wins, high before low; the rest
@@ -124,7 +152,7 @@ make = "3.81"
 group = "verify"
 workflow = ".github/workflows/ci.yml"
 job = "verify"
-digest = "sha256:bef7cdc1424cd14066ba5f4239d9cd1adf14218bb9c7a56cb56f910cea20af87"
+digest = "sha256:4b7165ff6481aa5e39f6df66e1119b3e30b435f38f40bb846d6192c308db677a"
 tools = ["python3", "make"]
 commands = [["make", "verify"]]
 
@@ -132,7 +160,7 @@ commands = [["make", "verify"]]
 group = "verify"
 workflow = ".github/workflows/ci.yml"
 job = "test-future"
-digest = "sha256:75b9738d34987de1c73d09f14a86468f7fca510036eb8c217be0010cb1a5f041"
+digest = "sha256:65f8589de094fe29cacec9bb6ddf34b2b68d3800b7eee7a8ebe46eca4a6c40bb"
 tools = ["python3", "make"]
 commands = [["make", "test-future"]]
 
@@ -248,9 +276,9 @@ package = "Jakeschincariol/replica-skill@design-tokens"
 pack = "product"
 source = "https://github.com/Jakeschincariol/replica-skill"
 revision = "77c9436fb3d18c3d58169efb8caf4fe906b0dc51"
-content_digest = "sha256:56feca9644180e06f9913cf927d1db2f446a4e180aba33e55b7f552e28285f72"
-purpose = "Adapted from upstream replica-design: measure a reference interface into design tokens and component specs, gated by the WCAG contrast checker (contrast.py, tokens.json); original-product mode builds tokens from the confirmed design brief without a reference"
-reviewed_on = "2026-10-12"
+content_digest = "sha256:15c5826f6f3f1cef182635e9df7e7b51d94ad41e4356d5be3962de2118e9c495"
+purpose = "Adapted from upstream replica-design: measure a reference interface into design tokens and component specs, gated by the WCAG contrast checker (contrast.py, tokens.json); original-product mode builds tokens from the confirmed design brief without a reference; template defaults reworked to the owner's Apple/Google borderless palette (light and dark, surface tiers, chart set)"
+reviewed_on = "2026-12-02"
 permissions = "project-local"
 rollback = "remove the .agents/skills/design-tokens directory and its [[skills]] entry"
 

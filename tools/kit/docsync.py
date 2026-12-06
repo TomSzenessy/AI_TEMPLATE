@@ -28,6 +28,23 @@ UNAFFECTED_TRAILER = "Docs-Unaffected"
 REVIEWED_TRAILER = "Docs-Reviewed"
 EXEMPTION_TRAILERS = (UNAFFECTED_TRAILER, REVIEWED_TRAILER)
 HISTORY_LIMIT = 2000
+TEST_FILE_RE = re.compile(
+    r"(?:^|/)(?:tests?|__tests__|specs?)/|(?:^|/)test_[^/]+\.py$|(?:\.test|\.spec|_test)\.[A-Za-z0-9]+$"
+)
+
+
+def _covers_for_coupling(path: str, pattern: str) -> bool:
+    """Whether `pattern` binds `path` for staleness/doc-coupling.
+
+    Adding or tightening tests under a broad wildcard glob (`src/**`,
+    `.agents/skills/**`) should never force ceremonial doc edits or trailers;
+    a doc that explicitly binds a test path still tracks it.
+    """
+    if not path_matches(path, pattern):
+        return False
+    if TEST_FILE_RE.search(path) and ("*" in pattern or "?" in pattern or pattern.endswith("/")) and not re.search(r"test|spec", pattern, re.I):
+        return False
+    return True
 
 
 def doc_groups(root: Path) -> dict[str, str]:
@@ -217,7 +234,7 @@ def stale_documents(
                 break
             if _exempt(scope, doc):
                 continue
-            touched = sorted(path for path in paths if any(path_matches(path, p) for p in patterns))
+            touched = sorted(path for path in paths if any(_covers_for_coupling(path, p) for p in patterns))
             if touched:
                 findings.append(
                     f"{doc}: stale since {commit} changed {', '.join(touched[:3])}"
@@ -259,7 +276,7 @@ def owed_since(
         for _, scope, paths in branch_commits:
             if not _exempt(scope, doc):
                 candidates |= paths
-        covered = sorted(path for path in candidates if path != doc and any(path_matches(path, p) for p in patterns))
+        covered = sorted(path for path in candidates if path != doc and any(_covers_for_coupling(path, p) for p in patterns))
         if covered:
             owed[doc] = covered
     return owed
@@ -270,8 +287,8 @@ def pending_documents(doc_bindings: dict[str, list[str]], changed: list[str]) ->
     changed_set = set(changed)
     pending: dict[str, list[str]] = {}
     for path in changed:
-        for doc in owners(doc_bindings, path):
-            if doc not in changed_set:
+        for doc, patterns in sorted(doc_bindings.items()):
+            if doc != path and doc not in changed_set and any(_covers_for_coupling(path, p) for p in patterns):
                 pending.setdefault(doc, []).append(path)
     return pending
 

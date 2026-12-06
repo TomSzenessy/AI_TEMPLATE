@@ -1,23 +1,4 @@
-"""Local CI: run the workflow jobs a laptop can reproduce, on the exact tree (#160).
-
-Workflows own what CI does; `project.toml [ci.local]` maps each of their jobs to
-the command that does the same work here. A mapped job is `PASS`, `FAIL`, or
-`SKIP` (a missing toolchain is never a pass), and a run with a skip is
-`INCOMPLETE` (exit 3) unless the caller explicitly allows it. Jobs that genuinely
-cannot run locally are declared `[[ci.local.not_local]]` with a reason; they are
-listed in every summary and are never counted as passed.
-
-The map can go stale the moment a workflow changes, so every mapped job stores
-the digest of its reviewed workflow block. `make check` (and `ci-local --check`)
-fails on a workflow job that is neither mapped nor `not_local`, and on a digest
-that no longer matches; `ci-local --bless` updates the digests after a human or
-agent has re-read the workflow diff.
-
-Nothing here reads a provider key, talks to the network, or runs a `not_local`
-job: the runner only executes the commands the manifest declares. A local pass
-proves those commands on this tree, not runner images, the OS matrix, or
-GitHub-only permissions (`docs/local-ci.md`).
-"""
+"""Local CI: reproduce workflow jobs on the exact tree (#160; docs/local-ci.md)."""
 
 from __future__ import annotations
 
@@ -32,12 +13,13 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .core import RepoctlError, load_project, read_text_file
-from .gitinfo import git
+from .core import RepoctlError, default_branch, load_project, read_text_file
+from .gitinfo import branch_paths, git, path_matches
 from .wfmap import WORKFLOW_DIR, block_digest, is_workflow_path, workflow_jobs, workflow_paths, workflow_problem
 
 STATE_DIR = ".agent/ci-local"
 LAST_RUN = "last-run.json"
+TREE_CACHE = "tree-cache.json"
 PASS, FAIL, SKIP, NOT_LOCAL = "PASS", "FAIL", "SKIP", "NOT LOCAL"
 EXIT_PASSED, EXIT_FAILED, EXIT_MISUSE, EXIT_INCOMPLETE = 0, 1, 2, 3
 VERSION = re.compile(r"(\d+(?:\.\d+)+)")
@@ -59,6 +41,7 @@ class Job:
     commands: tuple[tuple[str, ...], ...]
     slow: bool = False
     digest: str = ""
+    paths: tuple[str, ...] = ()
 
     @property
     def key(self) -> tuple[str, str]:
@@ -101,6 +84,9 @@ class Options:
     slow: bool = False
     dirty: bool = False
     guard: bool = False
+    fresh: bool = False
+    changed: bool = False
+    record_pass: str = ""
 
 
 def _local_table(project: dict[str, object]) -> dict[str, object] | None:
@@ -194,8 +180,12 @@ def load_plan(root: Path) -> Plan:
         if not isinstance(digest, str):
             plan.problems.append(f"{workflow}:{name} digest must be a string")
             digest = ""
+        paths = _strings(entry.get("paths", []))
+        if paths is None:
+            plan.problems.append(f"{workflow}:{name} paths must be an array of globs")
+            paths = []
         plan.jobs.append(Job(group=group.strip(), workflow=workflow, name=name, tools=tuple(tools),
-                             commands=tuple(parsed), slow=slow, digest=digest))
+                             commands=tuple(parsed), slow=slow, digest=digest, paths=tuple(paths)))
 
     for entry in raw_not_local:
         if not isinstance(entry, dict):
@@ -346,6 +336,34 @@ def _selected(jobs: list[Job], group_spec: str) -> list[Job]:
     return [job for job in jobs if job.group in wanted]
 
 
+def _filter_changed(root: Path, jobs: list[Job]) -> list[Job]:
+    changed = branch_paths(root, default_branch(load_project(root)))
+    if not changed:
+        return jobs
+    return [job for job in jobs if not job.paths or any(path_matches(p, pat) for p in changed for pat in job.paths)]
+
+
+def _cached_passing(root: Path, tree: str) -> set[tuple[str, str, str]]:
+    """(workflow, job, digest) triples that already passed cleanly on this exact git tree."""
+    try:
+        data = json.loads((root / STATE_DIR / TREE_CACHE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    if isinstance(data, dict) and data.get("tree") == tree and isinstance(data.get("passed"), list):
+        return {
+            (str(item[0]), str(item[1]), str(item[2]))
+            for item in data["passed"]
+            if isinstance(item, list) and len(item) == 3
+        }
+    return set()
+
+
+def _save_tree_cache(root: Path, tree: str, passed: set[tuple[str, str, str]]) -> None:
+    path = root / STATE_DIR / TREE_CACHE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"tree": tree, "passed": sorted(passed)}, indent=2) + "\n", encoding="utf-8")
+
+
 def _run_id(commit: str, dirty: bool) -> str:
     stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
     return f"{stamp}-{commit[:7]}{'-dirty' if dirty else ''}-{time.time_ns() % 1_000_000:06d}"
@@ -493,14 +511,31 @@ def _result_line(state: str, job: Job, duration: float, reason: str = "") -> str
     return f"{line}  {reason}" if reason else line
 
 
-def run(root: Path, options: Options) -> int:
-    """Execute the selected jobs and record the evidence; 0 passed, 1 failed, 3 incomplete.
+def record_job_pass(root: Path, spec: str) -> int:
+    """Record a clean-tree `make verify` pass into tree-cache.json only when the job matches exactly."""
+    workflow, sep, job_name = spec.partition(":")
+    if not sep or _dirty(root) or os.environ.get("KIT_INNER") == "1":
+        return EXIT_PASSED
+    plan = load_plan(root)
+    if plan.problems:
+        return EXIT_PASSED
+    try:
+        _, tree = _git_head(root)
+    except RepoctlError:
+        return EXIT_PASSED
+    for job in plan.jobs:
+        if job.workflow == workflow and job.name == job_name and job.commands == (("make", "verify"),):
+            _save_tree_cache(root, tree, _cached_passing(root, tree) | {(job.workflow, job.name, job.digest)})
+            break
+    return EXIT_PASSED
 
-    Also the one command entry point: `--guard` is the pre-push policy and must
-    dispatch here (the hook calls `repoctl ci-local --guard`), never into a run.
-    """
+
+def run(root: Path, options: Options) -> int:
+    """Execute mapped jobs and record evidence (0 pass, 1 fail, 2 misuse, 3 incomplete)."""
     if options.guard:
         return guard(root)
+    if options.record_pass:
+        return record_job_pass(root, options.record_pass)
     plan = load_plan(root)
     if options.check:
         return check(root)
@@ -521,10 +556,13 @@ def run(root: Path, options: Options) -> int:
         return EXIT_MISUSE
     try:
         jobs = _selected(plan.jobs, options.group)
+        if options.changed:
+            jobs = _filter_changed(root, jobs)
         commit, tree = _git_head(root)
     except RepoctlError as error:
         print(str(error), file=sys.stderr)
         return EXIT_MISUSE
+    partial = len(jobs) < len(plan.jobs)
     dirty = _dirty(root)
     if dirty and not options.dirty:
         print("Local CI refuses a dirty tree: commit or stash first, or run make ci-local DIRTY=1 "
@@ -532,6 +570,7 @@ def run(root: Path, options: Options) -> int:
         return EXIT_MISUSE
     allow_skip = options.allow_skip or _truthy(os.environ.get("ALLOW_SKIP"))
     slow_enabled = options.slow or _truthy(os.environ.get("CI_LOCAL_SLOW"))
+    cached = set() if (dirty or options.fresh) else _cached_passing(root, tree)
     run_id = _run_id(commit, dirty)
     log_dir = root / STATE_DIR / run_id
     log_dir.mkdir(parents=True, exist_ok=True)
@@ -550,7 +589,13 @@ def run(root: Path, options: Options) -> int:
             skipped += 1
             print(_result_line(SKIP, job, 0.0, reason))
             records.append({"group": job.group, "workflow": job.workflow, "job": job.name, "state": SKIP,
-                            "reason": reason, "duration_s": 0.0, "tools": list(job.tools)})
+                            "reason": reason, "duration_s": 0.0, "tools": list(job.tools), "digest": job.digest})
+            continue
+        if (job.workflow, job.name, job.digest) in cached:
+            passed += 1
+            print(_result_line("CACHED", job, 0.0, f"same tree {tree[:7]} (FRESH=1 to rerun)"))
+            records.append({"group": job.group, "workflow": job.workflow, "job": job.name, "state": PASS,
+                            "cached": True, "duration_s": 0.0, "tools": list(job.tools), "digest": job.digest})
             continue
         log = log_dir / f"{job.group}-{job.name}.log".replace("/", "-")
         print(f"  RUN      {job.group:<10} {_label(job.workflow, job.name):<36}", flush=True)
@@ -582,7 +627,7 @@ def run(root: Path, options: Options) -> int:
             print(f"  --- {log.relative_to(root).as_posix()} (last lines) ---")
             print("\n".join(f"  {line}" for line in _tail(log).splitlines()))
         records.append({"group": job.group, "workflow": job.workflow, "job": job.name, "state": state,
-                        "duration_s": round(duration, 3), "tools": list(job.tools),
+                        "duration_s": round(duration, 3), "tools": list(job.tools), "digest": job.digest,
                         "log": log.relative_to(root).as_posix()})
 
     state = "failed" if failed else ("incomplete" if skipped else "passed")
@@ -613,6 +658,7 @@ def run(root: Path, options: Options) -> int:
         "commit": commit,
         "tree": tree,
         "dirty": dirty,
+        "partial": partial,
         "state": state,
         "exit": code,
         "passed": passed,
@@ -626,6 +672,15 @@ def run(root: Path, options: Options) -> int:
     }
     (root / STATE_DIR).mkdir(parents=True, exist_ok=True)
     (root / STATE_DIR / LAST_RUN).write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    if not dirty:
+        updated_cache = _cached_passing(root, tree) if options.fresh else set(cached)
+        for item in records:
+            triple = (str(item["workflow"]), str(item["job"]), str(item.get("digest", "")))
+            if item.get("state") == PASS:
+                updated_cache.add(triple)
+            else:
+                updated_cache.discard(triple)
+        _save_tree_cache(root, tree, updated_cache)
     return code
 
 
@@ -640,52 +695,49 @@ def recorded(root: Path) -> dict[str, object] | None:
     return data if isinstance(data, dict) else None
 
 
-def evidence_note(root: Path) -> str | None:
-    """A one-line warning when the recorded local run no longer describes HEAD, or None when it does."""
-    data = recorded(root)
+def _ev_reason(data: dict[str, object] | None, root: Path) -> str | None:
     if data is None:
-        return None
+        return "no local CI run is recorded"
+    if data.get("dirty") is True:
+        return "unverified dirty tree"
+    if data.get("partial") is True:
+        return "partial run (GROUP/CHANGED)"
+    if data.get("state") != "passed" or data.get("skipped"):
+        return f"{data.get('state') or 'unknown'} ({data.get('skipped', 0)} skipped)"
     try:
         commit, tree = _git_head(root)
     except RepoctlError:
         return None
-    if data.get("dirty") is True:
-        return "local CI evidence is from an unverified dirty tree: commit and rerun make ci-local before relying on it"
-    if data.get("commit") != commit or data.get("tree") != tree:
-        return (f"local CI evidence is stale: it was recorded for {str(data.get('commit'))[:7]} "
-                f"(tree {str(data.get('tree'))[:7]}), HEAD is {commit[:7]}; rerun make ci-local")
-    if data.get("state") != "passed" or data.get("skipped"):
-        return (f"local CI evidence is {data.get('state') or 'unknown'} "
-                f"({data.get('skipped', 0)} skipped): it does not verify this tree as CI would")
+    if data.get("commit") != commit:
+        return f"the recorded local CI run is for {str(data.get('commit'))[:7]}, HEAD is {commit[:7]}"
+    if data.get("tree") != tree:
+        return f"the tree changed since the recorded local CI run (recorded {str(data.get('tree'))[:7]})"
     return None
 
 
+def evidence_note(root: Path) -> str | None:
+    """One-line warning when the recorded run no longer verifies HEAD, or None."""
+    data = recorded(root)
+    if data is None:
+        return None
+    reason = _ev_reason(data, root)
+    if not reason:
+        return None
+    if data.get("dirty") is True:
+        return "local CI evidence is from an unverified dirty tree: commit and rerun make ci-local before relying on it"
+    return f"local CI evidence is stale or incomplete ({reason}): rerun full make ci-local"
+
+
 def guard(root: Path) -> int:
-    """Pre-push policy: opt-in per project, and it reads the record instead of running the suite."""
-    plan = load_plan(root)
-    if not plan.guard:
-        return EXIT_PASSED  # opt-in: [ci.local] guard = true
+    """Opt-in pre-push gate: reads last-run.json without running jobs."""
+    if not load_plan(root).guard:
+        return EXIT_PASSED
     if _truthy(os.environ.get("CI_LOCAL_SKIP")):
         print("Local CI guard bypassed by CI_LOCAL_SKIP=1; say why in the PR.", file=sys.stderr)
         return EXIT_PASSED
-    data = recorded(root)
-    if data is None:
-        reason = "no local CI run is recorded"
-    elif data.get("dirty") is True:
-        reason = "the recorded local CI run used an unverified dirty tree"
-    elif data.get("state") != "passed" or data.get("skipped"):
-        reason = f"the recorded local CI run is {data.get('state') or 'unknown'} ({data.get('skipped', 0)} skipped)"
-    else:
-        try:
-            commit, tree = _git_head(root)
-        except RepoctlError:
-            return EXIT_PASSED
-        if data.get("commit") != commit:
-            reason = f"the recorded local CI run is for {str(data.get('commit'))[:7]}, HEAD is {commit[:7]}"
-        elif data.get("tree") != tree:
-            reason = f"the tree changed since the recorded local CI run (recorded {str(data.get('tree'))[:7]})"
-        else:
-            return EXIT_PASSED
+    reason = _ev_reason(recorded(root), root)
+    if not reason:
+        return EXIT_PASSED
     print(f"Local CI guard: {reason}.", file=sys.stderr)
     print("Push blocked: run make ci-local on this tree, or set CI_LOCAL_SKIP=1 and say why in the PR "
           "(docs/local-ci.md).", file=sys.stderr)

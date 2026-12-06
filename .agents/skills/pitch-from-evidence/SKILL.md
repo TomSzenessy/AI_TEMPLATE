@@ -27,9 +27,13 @@ of work.
 4. **Caveats and questions.** Write the weaknesses a skeptic would raise and an
    honest answer to each, plus the likely questions with short answers.
 5. **Do-not-claim list.** Write what the work does not show (untested cases,
-   proxies, results of others) so nobody says it under pressure.
-6. **Recount last.** Re-read every live number (scores, counts, dates) from its
-   source right before presenting; numbers drift while work continues.
+   proxies, results of others, anything not built) so nobody says it under
+   pressure. When numbers keep changing, keep them and their sources in one file
+   under `docs/`, changed in the same PR as the work (a new document needs an
+   `<!-- index: ... -->` line, a link from `docs/README.md` and `make sync`).
+6. **Pre-demo preflight & final recount.** Run a single GO/NO-GO preflight
+   check (env vars, API keys, live smoke path) and re-read every live number
+   from its source right before presenting; numbers drift while work continues.
 
 An explorable architecture or flow diagram for the deck: Archify
 (`make upstream ID=archify-diagrams`, an agent skill that writes

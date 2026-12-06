@@ -21,19 +21,24 @@ made, `file:line` pointers), `Done when` (an observable check). A brief without
 1. Restate the acceptance check from the brief. If it is missing or
    ambiguous, stop and report instead of guessing.
 2. For a bug, reproduce it first as a failing test or deterministic script.
-3. Make the smallest change at the right seam; for UI, follow
-   `docs/design.md` and, when enabled (`make capabilities`), the `ux-quality`
-   skill (all states, tokens, accessibility). Reuse before adding; delete
-   what your change makes dead (prove no callers remain).
-4. Update every document whose `<!-- covers: -->` binding includes a path you
-   touched (`make where Q="<path>"` shows owners). Mark replaced APIs with
-   `DEPRECATED(remove-by=YYYY-MM-DD, use=...)` instead of leaving silent duplicates.
-5. Run the focused check, then `make done`.
+3. Make the smallest, obvious, practical change (80/20) at the right seam; no
+   speculative abstractions, mirror tests, or comments excusing workarounds. For
+   UI, follow `docs/design.md` and `ux-quality` when enabled. Reuse before
+   adding; delete dead code (prove no callers remain). Turn repeated corrections
+   into deterministic checks (`[[guardrails.ban]]`, `[[architecture.rules]]`, or
+   regression tests) rather than prose rules.
+4. Update every document whose `<!-- covers: -->` binding includes a code path
+   you touched (`make where Q="<path>"` shows owners; wildcard bindings skip
+   test-only edits). Mark replaced APIs `DEPRECATED(remove-by=YYYY-MM-DD, use=...)`.
+5. Run focused tests + `make check` while iterating; run `make done` once the
+   deliverable is complete.
 
 ## Boundaries
 
-Stay inside `Scope`; if parallel implementers exist, work in your own git
-worktree or branch. Name a new test file after the issue or topic
+Stay inside `Scope`; read raw `Meetings/**` transcripts only when `Scope` names
+them. Keep new files small, and read the environment and model IDs in config
+modules. If parallel implementers exist, work in your own git worktree or
+branch. Name a new test file after the issue or topic
 (`test_issue_<n>_<topic>.py`) when the base has no such file; extend an existing
 test file instead of inventing a second obvious name. No production writes,
 secrets, dependency additions, or scope growth without the orchestrator's

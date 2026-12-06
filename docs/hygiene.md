@@ -1,7 +1,7 @@
 # Code and files that justify themselves
 
-<!-- index: operate | Deprecation markers, orphan files, change coupling, and product guardrails | Code or files look stale, duplicated, or ownerless. -->
-<!-- covers: tools/kit/hygiene.py tools/kit/reachability.py tools/kit/coupling.py -->
+<!-- index: operate | Deprecation markers, orphan files, change coupling, dependency graph, and guardrails | Code or files look stale, duplicated, or violate boundaries. -->
+<!-- covers: tools/kit/hygiene.py tools/kit/reachability.py tools/kit/coupling.py tools/kit/depgraph.py tools/kit/guardrails.py -->
 
 ## Code that cannot rot silently
 
@@ -47,11 +47,33 @@ checked rather than hoped for.
   `[checks.file-hygiene] allow_paths`, and its reason
   ([`capabilities.md`](./capabilities.md#exempting-one-path-from-file-hygiene)).
 
-## Structure you can see
+## Structure and deterministic guardrails
 
+- `architecture-boundaries` **blocks** (`make check`) on circular imports inside
+  `project.toml [architecture].acyclic` and on forbidden cross-layer imports in
+  `[[architecture.rules]]` (Python, JS/TS, Go, Rust). Every rule carries a
+  `reason` message telling the author how to fix the root cause instead of
+  patching around it. Run `make graph [TARGET=<path>] [FORMAT=mermaid]` for
+  instant blast-radius and dependency maps.
+- `project-guardrails` **blocks** (`make check`) on patterns declared in
+  `[[guardrails.ban]]` (outside optional `allow` globs), and when
+  `[guardrails] strict_bar = true` also blocks on `bar-lowering`. Run
+  `make guardrail ID=... PATTERN=... MSG=...` (or `FROM=... FORBID=... MSG=...`)
+  to append a new ban or layer boundary and immediately scan existing code so
+  old weeds get cleaned up too.
+- `bar-lowering` **advises** (in `make garden` and `make review-packet`, or
+  blocks under `strict_bar = true`) when newly added diff lines introduce
+  unexplained suppressions (`@ts-ignore`, `eslint-disable`, `# noqa`,
+  `# type: ignore`), skipped tests, or bare error swallowing (`except: pass`,
+  `catch {}`). Never use code comments as excuses to rationalize workarounds.
 - `change-coupling` **advises**, from recent git history, when two areas keep
   changing together. That is what a wrong seam looks like over time, and it is a
   judgement, so it never blocks.
+- `revert-rate`, `adr-ratio`, and `unused-capabilities` **advise** in
+  `make garden`: elevated git reverts signal missing deterministic checks;
+  high product `LOC / ADR` (>5,000) signals missing non-obvious ADRs in
+  [`adr/`](./adr/README.md); unreferenced local skills or rules are flagged for
+  pruning before `.agents/` bloats.
 
 ## Product guardrails
 
