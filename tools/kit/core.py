@@ -481,6 +481,42 @@ def repository_files(root: Path, *, walk: bool = True) -> list[str]:
     )
 
 
+def self_prune(root: Path, paths: list[str]) -> list[str]:
+    """Remove a completed setup concern's own files (#169 phased self-prune).
+
+    The guard is central, here: when this checkout is the template itself
+    (`[repository].is_template = true`) this is always a no-op, so the template
+    tree that every other project clones from keeps every setup module forever.
+    Only regular `tools/kit/*.py` / `tools/tests/*.py` files inside `root` go, and
+    `tools/kit/scaffold.py` never does (`make new` needs it in every project). Absent
+    or link-like paths are skipped, so a caller on a minimal tree is a no-op. Callers
+    invoke this only after their own completion output is verified present, and log
+    the returned paths; `prune-setup` is the audited final sweep for whatever remains.
+    """
+    try:
+        project = load_project(root)
+    except RepoctlError:
+        return []
+    repository = project.get("repository", {})
+    if isinstance(repository, dict) and repository.get("is_template") is True:
+        if paths:
+            print(f"self-prune skipped ({', '.join(paths)}): this checkout is the template "
+                  "(is_template = true); setup modules stay (#169)")
+        return []
+    removed: list[str] = []
+    for relative in paths:
+        if relative == "tools/kit/scaffold.py":
+            continue
+        if not relative.endswith(".py") or not relative.startswith(("tools/kit/", "tools/tests/")):
+            continue
+        target = ensure_inside_root(root, root / relative, "self-pruned file")
+        if is_link_like(target) or not target.is_file():
+            continue
+        target.unlink()
+        removed.append(relative)
+    return removed
+
+
 def read_utf8(path: Path) -> str:
     """UTF-8 text of `path`; a file that is not valid UTF-8 becomes a RepoctlError naming it (never a traceback)."""
     try:

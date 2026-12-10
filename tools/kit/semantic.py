@@ -17,7 +17,7 @@ import stat
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .core import RepoctlError, ensure_inside_root, read_utf8, secret_matches
+from .core import RepoctlError, ensure_inside_root, read_utf8, secret_matches, self_prune
 from .gitinfo import git
 from .navigate import _jaccard, _tokens
 from .semantic_inventory import _eligible_files, _sha256, chunk_text, inventory  # noqa: F401  (inventory re-exported)
@@ -446,8 +446,17 @@ def build_index(root: Path, *, transport=None, consent: bool = False) -> list[st
     if skip:
         return [f"index computed but not cached: {skip}"]
     counts = index["counts"]
-    return [f"index built: {counts['files']} files, {counts['chunks']} chunks, {counts['bytes']} bytes "
-            f"(model {config['model']}, endpoint {config['endpoint']})"]
+    lines = [f"index built: {counts['files']} files, {counts['chunks']} chunks, {counts['bytes']} bytes "
+             f"(model {config['model']}, endpoint {config['endpoint']})"]
+    # Phased self-prune (#169): only once the just-built index verifies as present.
+    # core.self_prune never fires in the template itself (is_template guard).
+    _, state, _ = index_state(root, config, snapshot)
+    if state == "valid":
+        removed = self_prune(root, ["tools/kit/semantic.py", "tools/kit/semantic_inventory.py",
+                                    "tools/kit/semantic_transport.py"])
+        if removed:
+            lines.append(f"self-pruned {', '.join(removed)} (#169: index verified present; lexical fallback remains)")
+    return lines
 
 
 def _snippet(root: Path, relative: str, start_line: int, end_line: int) -> str:

@@ -10,7 +10,15 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from kit import evals, garden, trial  # noqa: E402
+from kit import garden  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import evals, trial
+except ImportError:
+    evals = trial = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
+
+_skip_without_evals = unittest.skipUnless(evals is not None, "kit.evals pruned after setup (#169)")
+_skip_without_trial = unittest.skipUnless(trial is not None, "kit.trial pruned after setup (#169)")
 from kit.core import RepoctlError  # noqa: E402
 
 
@@ -22,6 +30,7 @@ def alive(pid: int) -> bool:
     return True
 
 
+@_skip_without_evals
 class HeadlessTests(unittest.TestCase):
     def test_timeout_kills_the_whole_group(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -76,6 +85,7 @@ class GardenEnvironmentTests(unittest.TestCase):
             self.assertNotIn("secret", report)
 
 
+@_skip_without_trial
 class TrialTimeoutTests(unittest.TestCase):
     def test_report_written_when_project_state_times_out(self):
         with tempfile.TemporaryDirectory() as tmp:

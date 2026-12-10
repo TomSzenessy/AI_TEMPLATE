@@ -91,7 +91,10 @@ class CrashTests(Scratch):
         self.assertIn("[dead-bindings] ", result.stderr)
 
     def test_bad_eval_regex_and_bad_eval_toml_are_one_line_errors(self) -> None:
-        from kit import evals
+        try:
+            from kit import evals
+        except ImportError:  # pruned from cloned projects after setup (#169)
+            self.skipTest("kit.evals pruned after setup (#169)")
         self.write(".agents/evals/a.toml", '[[tasks]]\nid = "t"\nprompt = "p"\nexpect = "("\n')
         with self.assertRaisesRegex(RepoctlError, r"a\.toml.*regex"):
             evals.load_tasks(self.root)
@@ -100,7 +103,10 @@ class CrashTests(Scratch):
             evals.load_tasks(self.root)
 
     def test_bad_trial_toml_is_one_line_error(self) -> None:
-        from kit import trial
+        try:
+            from kit import trial
+        except ImportError:  # pruned from cloned projects after setup (#169)
+            self.skipTest("kit.trial pruned after setup (#169)")
         self.write(".agents/trials/t.toml", "id = \n")
         with self.assertRaisesRegex(RepoctlError, r"t\.toml.*invalid TOML"):
             trial.load_trial(self.root, "t")

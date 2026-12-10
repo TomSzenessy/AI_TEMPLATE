@@ -12,7 +12,11 @@ local):
   docs/adr/0002-one-capability-model.md)
 - governance: github, docs, skills, structure, issues, ci, cistatus, localci, wfmap, gitsync, kitreport, launch
 - project setup: kitlock (what the kit ships and the lock that records it),
-  bootstrap, adopt, kitupdate
+  bootstrap, adopt, kitupdate; `make prune-setup` (#169) is the audited final
+  removal of setup-only modules once setup verifies complete, and each completed
+  concern (guided, bootstrap, adopt, first semantic index) self-prunes its own
+  module at the end of its successful run via `core.self_prune`, which never
+  fires in the template itself (`is_template` guard: the template never prunes)
 - guided intake: guided (shared questions, pure plan, consent-gated apply;
   docs/ADAPTATION.md)
 - self-healing: docmeta, docsync, hygiene, reachability, coupling, depgraph, guardrails, signatures,

@@ -208,6 +208,23 @@ def _save_lock(root: Path, version: str, files: dict[str, str], kept: dict[str, 
     (root / LOCK).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
+def forget_pruned(root: Path, pruned: set[str]) -> list[str]:
+    """Drop pruned paths from the kit lock so `make kit-update` never refreshes them (#169)."""
+    if not (root / LOCK).is_file() or not pruned:
+        return []
+    data = read_lock(root)
+    forgotten: list[str] = []
+    for table in ("files", "kept", "merged", "bases", "moved"):
+        entries = data.get(table)
+        if isinstance(entries, dict):
+            for key in [key for key in entries if key in pruned]:
+                del entries[key]
+                forgotten.append(key)
+    if forgotten:
+        (root / LOCK).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    return sorted(forgotten)
+
+
 def read_lock(root: Path) -> dict[str, object]:
     try:
         data = json.loads((root / LOCK).read_text(encoding="utf-8"))

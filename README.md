@@ -173,6 +173,7 @@ PROJECT SETUP AND MAINTENANCE
                                      Bring this kit into an existing repository (--root) without overwriting it
   make kit-update [KIT=<template checkout>] [KIT_REF=<sha>]
                                      Pull template fixes into this project (keeps your changes)
+  make prune-setup [DRY_RUN=1]       Remove setup-only kit modules once setup is verified complete; audited final prune (#169)
   make check                         Every blocking check of the enabled packs
   make doctor                        Check initialization and the readiness of the declared phase
   make readiness                     Enforce public-launch evidence gates

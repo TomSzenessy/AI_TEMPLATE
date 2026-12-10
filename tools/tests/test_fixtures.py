@@ -42,7 +42,10 @@ class GitIsolationTests(Scratch):
 
 class KitGitIsolationTests(Scratch):
     def test_the_kits_own_git_commits_ignore_a_hostile_global_git_config(self) -> None:
-        from kit import trial
+        try:
+            from kit import trial
+        except ImportError:  # pruned from cloned projects after setup (#169)
+            self.skipTest("kit.trial pruned after setup (#169)")
         self.git("init", "-q", "-b", "main")
         self.write("a.txt", "x\n")
         with mock.patch.dict(os.environ, {"HOME": str(hostile_home(self.root))}):

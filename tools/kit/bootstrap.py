@@ -17,6 +17,7 @@ from .core import (
     read_text_file,
     replace_manifest_field,
     repository_files,
+    self_prune,
 )
 from .gitinfo import path_matches
 from .kitlock import localize_text, read_lock, write_lock
@@ -456,3 +457,14 @@ def initialize_project(root: Path, name: str, kind: str, owner: str | None = Non
     print(f"Initialized {name} ({kind}). Declare real surfaces before implementation.")
     if not owner:
         print('Owner is the placeholder "project-owner": set owners = ["<handle>"] in project.toml (or init with OWNER=<handle>).')
+    # Phased self-prune (#169): identity init is complete once the manifest carries the
+    # new name/kind; when [template].prune already moved this file, this is a no-op.
+    # core.self_prune never fires in the template itself (is_template guard).
+    try:
+        verified = load_project(root)
+    except RepoctlError:
+        verified = {}
+    if verified.get("name") == name and verified.get("kind") == kind:
+        pruned_self = self_prune(root, ["tools/kit/bootstrap.py"])
+        if pruned_self:
+            print(f"Self-pruned {', '.join(pruned_self)} (#169: identity init complete and verified).")

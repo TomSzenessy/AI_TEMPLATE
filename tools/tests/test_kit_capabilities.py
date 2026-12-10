@@ -13,7 +13,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `fixtures`, however this file is invoked (#33)
 from fixtures import (RECENT, TOOLS, KitRepository, clean_env)  # noqa: E402
 
-from kit import (core, ci, derive, evals, garden, navigate, registry)  # noqa: E402
+from kit import (core, ci, derive, garden, navigate, registry)  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import evals
+except ImportError:
+    evals = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
+
+_skip_without_evals = unittest.skipUnless(evals is not None, "kit.evals pruned after setup (#169)")
 
 
 CONTRACT_HEADINGS = "".join(f"### {heading}\nx\n" for heading in ci.CANONICAL["agent-first"])
@@ -293,6 +300,7 @@ class CiCheckTests(unittest.TestCase):
                 ci.issue_contract_check("", set(), profile, registry)
 
 
+@_skip_without_evals
 class EvalCommandTests(unittest.TestCase):
     def test_model_flag_is_passed_only_when_set(self) -> None:
         with_model = evals.HOST_COMMANDS["claude"]("task", "haiku")

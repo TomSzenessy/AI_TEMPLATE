@@ -15,7 +15,12 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fixtures import Scratch, template_only  # noqa: E402
 
-from kit import checks, core, derive, localci, trial, wfmap  # noqa: E402
+from kit import checks, core, derive, localci, wfmap  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import trial
+except ImportError:
+    trial = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
 from kit.registry import Registry  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]

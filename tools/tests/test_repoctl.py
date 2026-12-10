@@ -108,7 +108,21 @@ profile = "regulated"
         search_results = results if results is not None else ([{"number": 12, "title": "Login refresh rejects valid sessions", "url": "https://example.test/12", "state": "OPEN"}] if duplicate else [])
         return directory, fake_gh(directory, results=search_results)
 
+    def init_was_pruned(self) -> bool:
+        """True when this suite runs inside a project whose setup factory was pruned (#169):
+        there `make init` must refuse in words (never an ImportError), because identity
+        init already ran there and the module is gone by design."""
+        return not (Path(__file__).resolve().parents[2] / "tools/kit/bootstrap.py").is_file()
+
+    def assert_init_pruned_refusal(self) -> None:
+        result = self.cli("init", "--name", "Demo", "--kind", "web")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("make init was pruned after setup completed (#169)", result.stderr)
+
     def test_init_replaces_template_readme(self) -> None:
+        if self.init_was_pruned():
+            self.assert_init_pruned_refusal()
+            return
         self.write("README.md", """# Agent Template
 <!-- repoctl:project-readme -->
 > **Template mode:** replace this.
@@ -126,6 +140,9 @@ cp -R AGENT_TEMPLATE my-project
         self.assertEqual(self.cli("check").returncode, 0)
 
     def test_init_replaces_shipped_surface_and_preserves_trailing_tables(self) -> None:
+        if self.init_was_pruned():
+            self.assert_init_pruned_refusal()
+            return
         shipped = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
         self.write("README.md", shipped)
         self.write("project.toml", """schema = 1

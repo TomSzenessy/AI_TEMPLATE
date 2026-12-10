@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 from . import ci, derive, localci, scaffold, session
-from .core import RepoctlError, check_failed, ensure_inside_root, load_project
+from .core import (RepoctlError, check_failed, declared_surfaces, ensure_inside_root, is_placeholder,
+                   load_project, read_text_file, repository_files, surface_owned_paths)
 from .helptext import help_text
 from .registry import KINDS, arg, command
 
@@ -37,6 +38,15 @@ def _require_self_heal(root: Path) -> None:
         reasons = blocking_reasons(context.registry, errors)
         raise check_failed("self-healing", errors,
                            "\nWhy these block:\n  " + "\n  ".join(reasons) if reasons else "")
+
+
+def _semantic_module():
+    """The prunable semantic pack, or None once phased/final prune removed it (#169)."""
+    try:
+        from . import semantic
+    except ImportError:
+        return None
+    return semantic
 
 
 # --- Every session ---------------------------------------------------------------
@@ -122,12 +132,18 @@ def similar(root: Path, args) -> None:
     from .config import setting
     from .navigate import skill_overlap
     if args.code_index:
-        from . import semantic
+        semantic = _semantic_module()
+        if semantic is None:
+            print("semantic code index was pruned after setup (#169); lexical fallback only")
+            return
         for line in semantic.build_index(root, consent=args.consent):
             print(line)
         return
     if args.code_status:
-        from . import semantic
+        semantic = _semantic_module()
+        if semantic is None:
+            print("semantic code search: pruned after setup (#169); lexical fallback only")
+            return
         for line in semantic.status_lines(root):
             print(line)
         return
@@ -143,7 +159,11 @@ def similar(root: Path, args) -> None:
         print("Verdict: nothing similar here. Outside capabilities: ask the skill-scout role (docs/skills.md); "
               'then make new KIND=<kind> NAME=... DESC="...; ..."')
     if args.code:
-        from . import semantic
+        semantic = _semantic_module()
+        if semantic is None:
+            print("lexical code matches (semantic unavailable: pruned after setup, #169; "
+                  "capability matches above still apply):")
+            return
         query = " ".join(args.description)
         if query.startswith("Q="):
             query = query[2:]
@@ -422,8 +442,12 @@ def incident(root: Path, args) -> None:
     arg("--reshape", action="store_true", var="RESHAPE", help="explicitly reshape accepted records too"),
 ))
 def init(root: Path, args) -> None:
-    from .bootstrap import initialize_project
-    from .guided import answers_from_json, ask_terminal, guided_init
+    try:
+        from .bootstrap import initialize_project
+        from .guided import answers_from_json, ask_terminal, guided_init
+    except ImportError as error:  # phased/final prune already removed the setup modules (#169)
+        raise RepoctlError("make init was pruned after setup completed (#169): identity init already ran; "
+                           "restore tools/kit/bootstrap.py and tools/kit/guided.py from the template to re-init") from error
     # Identity init is always first and unattended; guided intake (#110) collects
     # answers only after it and applies nothing without explicit consent.
     initialize_project(root, args.name, args.kind, args.owner)
@@ -464,7 +488,11 @@ def init(root: Path, args) -> None:
     arg("--owner"),
 ))
 def adopt(root: Path, args) -> None:
-    from .adopt import adopt as run_adopt
+    try:
+        from .adopt import adopt as run_adopt
+    except ImportError as error:  # phased/final prune already removed it (#169)
+        raise RepoctlError("make adopt was pruned after adoption completed (#169); run it from an unpruned "
+                           "template checkout: make -f <template>/Makefile adopt NAME=x KIND=web OWNER=you") from error
     run_adopt(root, args.kit, args.name, args.kind, args.owner)
 
 
@@ -475,6 +503,124 @@ def adopt(root: Path, args) -> None:
 def kit_update(root: Path, args) -> int:
     from .kitupdate import update_from_source
     return update_from_source(root, args.kit, args.ref)
+
+
+def _prune_patterns(project: dict[str, object]) -> list[str]:
+    template = project.get("template", {})
+    patterns = list(template.get("prune", [])) if isinstance(template, dict) else []
+    return [p for p in patterns if isinstance(p, str) and p.strip()]
+
+
+def _prune_matched(root: Path, patterns: list[str]) -> list[str]:
+    """[template].prune globs resolved against this project's files (tracked or walked)."""
+    from .gitinfo import path_matches
+    files = set(repository_files(root))
+    for pattern in patterns:  # a literal path exists even when git ignores it
+        if not any(mark in pattern for mark in "*?[") and (root / pattern).is_file():
+            files.add(pattern)
+    return sorted(path for path in files if any(path_matches(path, pattern) for pattern in patterns))
+
+
+def _prune_preflight(root: Path, project: dict[str, object], matched: list[str]) -> list[str]:
+    """Setup-verified failures (#169): identity, accepted vision/stack, no pending setup
+    state, no surface-owned files in the set, clean tree, and the blocking kit checks
+    (`check`'s list via checkrun, advisory prints aside)."""
+    failures: list[str] = []
+    name = project.get("name")
+    if not isinstance(name, str) or name == "REPLACE_WITH_PROJECT_NAME" or is_placeholder(name):
+        failures.append("project identity not established: project.toml name is still the template placeholder")
+    owners = project.get("owners", [])
+    if (not isinstance(owners, list) or not owners
+            or any(not isinstance(owner, str) or is_placeholder(owner) or owner == "project-owner" for owner in owners)):
+        failures.append('owners still default: set owners = ["<handle>"] in project.toml')
+    from .structure import check_vision, is_template
+    if is_template(project):
+        failures.append("this checkout is the template itself; prune-setup is for adopted projects")
+    try:
+        check_vision(root, project, enforce=True)
+    except RepoctlError as error:
+        failures.append(f"vision/stack not accepted: {error}")
+    if any(surface.get("id") == "template-bootstrap" for surface in declared_surfaces(project)):
+        failures.append("bootstrap incomplete: the template-bootstrap surface is still declared in project.toml")
+    if (root / ".agent" / "guided.lock").exists():  # guided.LOCK in guided.py (prunable; never import it here)
+        failures.append("guided intake pending: .agent/guided.lock is present (an apply is running or was interrupted)")
+    owned = {str(path).strip("/") for paths in surface_owned_paths(project).values() for path in paths} - {"", "."}
+    guarded = [path for path in matched if any(path == owner or path.startswith(owner + "/") for owner in owned)]
+    if guarded:
+        failures.append(f"[template].prune would delete {len(guarded)} surface-owned file(s): {', '.join(guarded[:5])}")
+    if "tools/kit/scaffold.py" in matched:
+        failures.append("tools/kit/scaffold.py must never be pruned (`make new` needs it); remove it from [template].prune")
+    from .gitinfo import changed_paths, is_repository
+    if is_repository(root) and (changed := changed_paths(root)):
+        failures.append(f"dirty git tree ({len(changed)} changed path(s)); commit or stash first: {', '.join(changed[:5])}")
+    if not any(f.startswith(("project identity", "owners still", "this checkout", "vision/stack", "bootstrap incomplete"))
+               for f in failures):
+        from .checkrun import run_checks
+        errors, _ = run_checks(root, blocking_only=True)
+        failures.extend(f"blocking kit check: {error}" for error in errors)
+    return failures
+
+
+def _run_prune_setup(root: Path, *, dry_run: bool) -> list[str]:
+    """The audited final prune (#169): refuse until setup verifies, else remove exactly [template].prune.
+
+    Lives in commands.py (never pruned) so rerunning `make prune-setup` after a
+    successful prune reports already-pruned instead of failing on a missing module."""
+    project = load_project(root)
+    patterns = _prune_patterns(project)
+    matched = _prune_matched(root, patterns)
+    counts = {path: len((root / path).read_text(encoding="utf-8", errors="replace").splitlines()) for path in matched}
+    total = sum(counts.values())
+    if not matched:
+        where = "([template].prune is empty; phased self-prune/init removed the rest)" if not patterns else \
+            f"({len(patterns)} [template].prune pattern(s) checked, none remain)"
+        return [f"prune-setup: already pruned; nothing to remove {where}"]
+    failures = _prune_preflight(root, project, matched)
+    if dry_run:
+        lines = [f"prune-setup dry-run: would remove {len(matched)} file(s), {total} lines ([template].prune):"]
+        lines += [f"  would remove: {path} ({counts[path]} lines)" for path in matched]
+        if failures:
+            lines.append("preflight failures (a real run would refuse, removing nothing):")
+            lines += [f"  - {failure}" for failure in failures]
+        lines.append("dry-run: nothing removed")
+        return lines
+    if failures:
+        raise RepoctlError("prune-setup refused: setup is not verified complete (#169):\n- " + "\n- ".join(failures))
+    from .kitlock import forget_pruned, localize_text
+    removed = set(matched)
+    for path in matched:
+        (root / path).unlink()
+    template = project.get("template", {})
+    source = str(template.get("source", "")).rstrip("/") if isinstance(template, dict) else ""
+    localized = []
+    for relative in repository_files(root):
+        if not relative.endswith(".md") or relative in removed:
+            continue
+        text = read_text_file(root, relative)
+        if text is None:
+            continue
+        updated = localize_text(relative, text, removed, patterns, source)
+        if updated != text:
+            (root / relative).write_text(updated, encoding="utf-8")
+            localized.append(relative)
+    forgotten = forget_pruned(root, removed)
+    lines = [f"prune-setup: removed {len(matched)} file(s), {total} lines:"]
+    lines += [f"  removed: {path} ({counts[path]} lines)" for path in matched]
+    if localized:
+        lines.append(f"localized {len(localized)} Markdown file(s) (links/covers now point at pruned material's source): "
+                     + ", ".join(localized))
+    if forgotten:
+        lines.append(f"forgot {len(forgotten)} pruned path(s) from tools/kit-lock.json")
+    lines.append("kept: tools/kit/scaffold.py (`make new` needs it) and every non-prune file; rerunning reports already pruned")
+    return lines
+
+
+@command("prune-setup", "Remove setup-only kit modules once setup is verified complete; audited final prune (#169)",
+         group="setup", usage="make prune-setup [DRY_RUN=1]",
+         args=(arg("--dry-run", action="store_true", var="DRY_RUN", help="list what would be removed; delete nothing"),))
+def prune_setup_command(root: Path, args) -> None:
+    for line in _run_prune_setup(root, dry_run=args.dry_run):
+        print(line)
 
 
 @command("check", "Every blocking check of the enabled packs", group="setup", usage="make check")
@@ -579,7 +725,11 @@ def run_ci(root: Path, args) -> None:
     arg("--model", var="MODEL", help="model for hosts that accept one (default: [kit].eval_model for claude)"),
 ))
 def run_eval(root: Path, args) -> int:
-    from .evals import run_evals
+    try:
+        from .evals import run_evals
+    except ImportError as error:  # final prune removed the measure pack (#169)
+        raise RepoctlError("make eval was pruned after setup completed (#169); restore tools/kit/evals.py "
+                           "from the template to run evals") from error
     return run_evals(root, args.host, args.tasks, args.timeout, args.model)
 
 
@@ -593,7 +743,11 @@ def run_eval(root: Path, args) -> int:
     arg("--project", help="with --analyze: the project directory the run used"),
 ))
 def trial(root: Path, args) -> int:
-    from .trial import analyze_existing, run_trial
+    try:
+        from .trial import analyze_existing, run_trial
+    except ImportError as error:  # final prune removed the measure pack (#169)
+        raise RepoctlError("make trial was pruned after setup completed (#169); restore tools/kit/trial.py "
+                           "from the template to run trials") from error
     if args.analyze:
         if not args.project:
             raise RepoctlError("--analyze needs --project (the directory the run built in)")

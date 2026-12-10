@@ -25,7 +25,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # `fixtures`, however 
 from fixtures import Scratch  # noqa: E402  isolated git for the behavioural tests (#43)
 
 from kit import checks as kit_checks  # noqa: E402
-from kit import commands, core, gitinfo, registry, structure, trial  # noqa: E402
+from kit import commands, core, gitinfo, registry, structure  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import trial
+except ImportError:
+    trial = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
+
+_skip_without_trial = unittest.skipUnless(trial is not None, "kit.trial pruned after setup (#169)")
 
 KIT = Path(__file__).resolve().parents[1] / "kit"
 REPOCTL = Path(__file__).resolve().parents[1] / "repoctl.py"
@@ -124,6 +131,7 @@ class OneDefinitionTests(unittest.TestCase):
         self.assertIn("sys.version_info < (3, 11)", REPOCTL.read_text(encoding="utf-8"))
 
 
+@_skip_without_trial
 class TrialGitRoutingTests(Scratch):
     """Trial setup runs git only through gitinfo.run_git (its timeout and quotepath handling)."""
 

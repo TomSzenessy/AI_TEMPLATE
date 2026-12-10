@@ -50,7 +50,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from .core import RepoctlError, ensure_inside_root, is_link_like, read_text_file
+from .core import RepoctlError, ensure_inside_root, is_link_like, read_text_file, self_prune
 from .names import STACK_DECISION, VISION
 
 LOCK = ".agent/guided.lock"
@@ -539,4 +539,11 @@ def guided_init(root: Path, answers: dict[str, str] | None, *, consent: bool, re
     if not consent:
         return f"Plan built, NOT applied (no explicit consent): {summarize(plan)}"
     written = apply_plan(root, plan)
-    return f"Applied {summarize(plan, applied=True)}: {', '.join(written)}."
+    # Phased self-prune (#169): only once the applied receipt is verified in the manifest.
+    # core.self_prune never fires in the template itself (is_template guard).
+    removed: list[str] = []
+    manifest = read_text_file(root, "project.toml") or ""
+    if re.search(r'(?ms)^\[guided\]\s.*?^status\s*=\s*"applied"', manifest):
+        removed = self_prune(root, ["tools/kit/guided.py", "tools/tests/test_guided_init.py"])
+    note = f"; self-pruned {', '.join(removed)} (#169)" if removed else ""
+    return f"Applied {summarize(plan, applied=True)}: {', '.join(written)}{note}."

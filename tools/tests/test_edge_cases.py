@@ -13,7 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fixtures import Scratch, clean_env, git_in, template_only  # noqa: E402
 
-from kit import adopt, config, core, gitinfo, hygiene, launch, product, risk  # noqa: E402
+from kit import config, core, gitinfo, hygiene, launch, product, risk  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import adopt
+except ImportError:
+    adopt = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
+
+_skip_without_adopt = unittest.skipUnless(adopt is not None, "kit.adopt pruned after setup (#169)")
 from kit.core import RepoctlError  # noqa: E402
 from kit.registry import Registry, frontmatter  # noqa: E402
 
@@ -222,6 +229,7 @@ class FeaturesTests(Scratch):
             self.assertIn("priority must be", step["action"])
 
 
+@_skip_without_adopt
 class AdoptTests(Scratch):
     def test_non_utf8_doc_survives_indexing_unchanged(self) -> None:
         raw = b"# Caf\xe9 notes\nbody\n"

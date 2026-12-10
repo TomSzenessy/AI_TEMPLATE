@@ -16,7 +16,15 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # `fixtures`, however this file is invoked (#33)
 from fixtures import Scratch  # noqa: E402
 
-from kit import bootstrap, cistatus, launch, product, structure  # noqa: E402
+from kit import cistatus, launch, product, structure  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import bootstrap
+except ImportError:
+    bootstrap = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
+
+_skip_without_bootstrap = unittest.skipUnless(bootstrap is not None, "kit.bootstrap pruned after setup (#169)")
+
 from kit.core import RepoctlError  # noqa: E402
 
 MANIFEST = """\
@@ -53,6 +61,7 @@ OWN_SURFACE = """
 """
 
 
+@_skip_without_bootstrap
 class TemplateInUseTests(Scratch):
     def repo(self, origin: str, surfaces: str = OWN_SURFACE, extra_prune: str = "") -> None:
         self.write("project.toml", MANIFEST.format(surfaces=surfaces, extra_prune=extra_prune))
@@ -103,6 +112,7 @@ class ReadmeTemplateSectionsTests(Scratch):
         self.assertEqual(structure.readme_template_sections(self.root, {"name": "app"}), [])
 
 
+@_skip_without_bootstrap
 class ProjectReadmeTests(unittest.TestCase):
     TEMPLATE = (
         "# AI_TEMPLATE\n\n<!-- repoctl:template-only -->\nThe template sells itself.\n\n## Why\nBecause.\n"
@@ -594,6 +604,7 @@ class CiCacheRedTests(Scratch):
             self.assertEqual(cistatus.ci_status(self.root, sha=sha)[0], "green")
 
 
+@_skip_without_bootstrap
 class ShippedCrlfTests(Scratch):
     def test_a_crlf_checkout_still_matches_the_shipped_digest(self) -> None:
         import hashlib
@@ -614,6 +625,7 @@ class CiCacheDamageTests(Scratch):
         self.assertIsNone(cistatus._cached(self.root, sha))
 
 
+@_skip_without_bootstrap
 class PruneBackupTests(Scratch):
     def test_pruned_files_move_into_the_backup(self) -> None:
         """#82: an undeclared project folder listed in prune is kept in the ignored backup, not lost."""

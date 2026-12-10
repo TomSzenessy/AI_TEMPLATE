@@ -11,7 +11,14 @@ TOOLS = Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
-from kit import adapters, evals, hygiene  # noqa: E402
+from kit import adapters, hygiene  # noqa: E402 -- kit imports after fixtures path setup
+
+try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
+    from kit import evals
+except ImportError:
+    evals = None  # type: ignore[assignment] -- module may be pruned from cloned projects (#169)
+
+_skip_without_evals = unittest.skipUnless(evals is not None, "kit.evals pruned after setup (#169)")
 
 
 def tools_line(files: dict[str, str], role: str) -> str | None:
@@ -105,6 +112,7 @@ class ProactiveRoutingContractTests(unittest.TestCase):
         self.assertNotIn("orchestrator owns approval, execution and recording", intake)
 
 
+@_skip_without_evals
 class EvalTests(unittest.TestCase):
     def tasks(self) -> dict[str, dict[str, str]]:
         return {task["id"]: task for task in evals.load_tasks(ROOT)}

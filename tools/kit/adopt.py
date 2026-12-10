@@ -30,7 +30,7 @@ from pathlib import Path
 
 from . import derive
 from .bootstrap import initialize_project
-from .core import RepoctlError, repository_files
+from .core import RepoctlError, load_project, repository_files, self_prune
 from .gitinfo import git
 from .kitlock import AGENTS_MERGE, _new_content, colliding_targets, kit_paths, RENAMED_TEXT, merge_agents, project_path, rename_mentions, renamed_targets, render_kit_makefile, write_lock
 
@@ -253,6 +253,15 @@ def adopt(target: Path, kit: Path, name: str, kind: str, owner: str | None) -> N
     derive.sync(target)
     write_lock(target, kit, [path for path in shipped if path not in kept], [path for path in kept if path in shipped],
                {"AGENTS.md": AGENTS_MERGE} if project_agents is not None else None, moved)
+    # Phased self-prune (#169): adoption is complete once the lock records the kit and
+    # the manifest carries this project's name; remove the target's own adopt copy.
+    # core.self_prune never fires when the target is the template itself (is_template
+    # guard), so running adopt from the template's own tests deletes nothing there;
+    # the running kit's adopt.py (the `--from` checkout) is never a pruning target.
+    if (target / "tools/kit-lock.json").is_file() and load_project(target).get("name") == name:
+        removed_adopt = self_prune(target, ["tools/kit/adopt.py"])
+        if removed_adopt:
+            print(f"  self-pruned {', '.join(removed_adopt)} (#169: adoption complete and verified).")
     print(f"Adopted the agent kit: {len(copied)} file(s) added, {len(merged)} merged, {len(kept)} of yours kept.")
     for item in merged:
         print(f"  merged: {item}")

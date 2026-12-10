@@ -74,6 +74,21 @@ the template, and its fix reaches every project through `make kit-update`. Tests
 followed by an update from the same kit changes nothing, and that an update
 applies fixes, additions, and removals while keeping the project's edits.
 
+## Pruning setup code (`make prune-setup`, #169)
+
+After setup completes, a cloned project removes its factory code; the template
+itself never prunes (guarded by `is_template` in `core.self_prune`). Each setup
+concern self-prunes its own module after its verified run (identity init,
+guided intake, adoption, first semantic index); `make prune-setup` is the
+audited final sweep: it refuses — naming every failure — until identity and
+owners are set, vision/stack are accepted, no guided/bootstrap state is
+pending, the tree is clean, and the blocking kit checks pass, then deletes
+exactly the `[template].prune` paths (keeping `tools/kit/scaffold.py`, which
+`make new` needs everywhere), localizes links/covers to the template source,
+and drops the paths from the kit lock so `make kit-update` never refreshes
+them. `DRY_RUN=1` lists the exact set without deleting; rerunning reports
+already-pruned. In the template repository itself the command always refuses.
+
 ## The golden path is a test
 
 A bug in the template is copied into every project made from it, so the happy

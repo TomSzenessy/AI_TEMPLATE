@@ -70,7 +70,7 @@ done: python-check
 # (tools/kit/commands.py and .agents/commands/). Make variables reach repoctl as
 # quoted data, never as shell source. Edit the declaration, not this block.
 # <repoctl:commands>
-.PHONY: start next where ui-review new similar capabilities risk kit-report upstream kit-publish ci-status ci-local graph guardrail rebase-check ci-doctor pull-first ready integrate handover map garden sync issue review-packet incident init adopt kit-update check doctor readiness inventory resources skill-digest validate labels github-sync eval trial help
+.PHONY: start next where ui-review new similar capabilities risk kit-report upstream kit-publish ci-status ci-local graph guardrail rebase-check ci-doctor pull-first ready integrate handover map garden sync issue review-packet incident init adopt kit-update prune-setup check doctor readiness inventory resources skill-digest validate labels github-sync eval trial help
 
 export KIT_IN_ACCESS = $(if $(filter command line,$(origin ACCESS)),$(value ACCESS))
 export KIT_IN_AGENT = $(if $(filter command line,$(origin AGENT)),$(value AGENT))
@@ -93,6 +93,7 @@ export KIT_IN_CONSENT = $(if $(filter command line,$(origin CONSENT)),$(value CO
 export KIT_IN_COVERS = $(if $(filter command line,$(origin COVERS)),$(value COVERS))
 export KIT_IN_DESC = $(if $(filter command line,$(origin DESC)),$(value DESC))
 export KIT_IN_DIRTY = $(if $(filter command line,$(origin DIRTY)),$(value DIRTY))
+export KIT_IN_DRY_RUN = $(if $(filter command line,$(origin DRY_RUN)),$(value DRY_RUN))
 export KIT_IN_FORBID = $(if $(filter command line,$(origin FORBID)),$(value FORBID))
 export KIT_IN_FORCE = $(if $(filter command line,$(origin FORCE)),$(value FORCE))
 export KIT_IN_FORMAT = $(if $(filter command line,$(origin FORMAT)),$(value FORMAT))
@@ -239,6 +240,9 @@ adopt: python-check
 
 kit-update: python-check
 	@$(REPOCTL) kit-update $(if $(KIT_IN_KIT),--kit "$${KIT_IN_KIT}",) $(if $(KIT_IN_KIT_REF),--ref "$${KIT_IN_KIT_REF}",)
+
+prune-setup: python-check
+	@$(REPOCTL) prune-setup $(if $(filter 1 yes true,$(KIT_IN_DRY_RUN)),--dry-run,)
 
 check: python-check
 	@$(REPOCTL) check
