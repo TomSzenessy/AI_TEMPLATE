@@ -535,3 +535,28 @@ files = [
   { path = "skills/security-audit/WEB-PROTOCOL-AND-AUTH.md", when = "auditing HTTP framing or authentication" },
   { path = "skills/security-audit/report-schema.json", when = "checking the findings record shape" },
 ]
+
+[[resources]]
+id = "tstack-skills"
+kind = "skills"
+source = "https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414"
+trust = "discovery"
+access = "read-only"
+scope = "agent"
+summary = "Pinned source for the PR-lifecycle workflow and hardened pr_wait.py monitor distilled into pr-lifecycle, plus catch-up and panel-review additions in agent-handover and review-practice. Vendor-locked sol-loop and unattended auto-merge full-send are not adopted."
+repo = "t3dotgg/tstack"
+revision = "b4260d887cf22bd26617cdf86847138577d46414"
+license = "MIT"
+reviewed_on = "2026-12-17"
+adapted_into = [".agents/skills/pr-lifecycle", ".agents/skills/agent-handover/SKILL.md", ".agents/skills/review-practice/SKILL.md", ".agents/skills/review-practice/references/outside-and-panel.md", "docs/collaboration.md"]
+files = [
+  { path = "skills/babysit-pr/SKILL.md", when = "comparing PR monitoring guidance with upstream" },
+  { path = "skills/babysit-pr/scripts/pr-wait", when = "comparing hardened pr_wait.py with upstream" },
+  { path = "skills/file-pr/SKILL.md", when = "checking upstream PR title and body examples" },
+  { path = "skills/leaving-pr-comments/SKILL.md", when = "checking upstream GitHub comment attribution rules" },
+  { path = "skills/modernize/SKILL.md", when = "checking upstream conceptual rebase and disposition rules" },
+  { path = "skills/takeover/SKILL.md", when = "checking upstream authorship-preserving takeover rules" },
+  { path = "skills/full-stop/SKILL.md", when = "checking upstream WIP-on-pushback and ready-unmerged guardrails" },
+  { path = "skills/catch-up/SKILL.md", when = "checking upstream DROP vs CONTINUE thread triage" },
+  { path = "skills/council/SKILL.md", when = "checking upstream multi-model panel review notes" },
+]

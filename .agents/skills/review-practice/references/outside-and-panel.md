@@ -29,9 +29,14 @@ provider the code is sent to; reviewers stay read-only.
 2. Ask each finding to rate how often it would happen and how bad it would be,
    1-10 each, and to separate verified findings from guesses.
 3. A failed or partial review is reported as missing, never counted.
-4. Merge: deduplicate, drop taste and unreachable cases, and say how many were
+4. **Round barrier:** verify findings against the code as returns arrive, but do
+   not edit files until every reviewer in the round has finished.
+5. Merge: deduplicate, drop taste and unreachable cases, and say how many were
    dropped. Agreement alone does not prove a finding; verify it here.
-5. Show a numbered list with who found each item, then fix what is approved.
+6. Show a numbered list with who found each item, then fix what is approved.
+   Check `git diff --shortstat` across rounds; never add helpers or low-value
+   tests just to chase nits, and stop to check with the owner if review fixes
+   meaningfully grow the diff.
 
 Verdict words stay the two the critic contract defines, and so does the
 [critic record](../../../../docs/delegation.md#the-critics-verdict-and-its-evidence):

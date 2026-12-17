@@ -49,7 +49,10 @@ Commit working steps locally during iteration; push coherent batches before
 stopping (never break default). **Before resuming a branch or worktree older
 than a day**, run `make rebase-check` (and `APPLY=1` on a clean tree) to spot
 overlapping changes on default and re-verify whether the issue still exists
-before editing. On a rebase conflict keep both sides' intent and rerun tests;
+before editing; for open PRs, follow [`pr-lifecycle`](../.agents/skills/pr-lifecycle/SKILL.md)
+(conceptual drift check before pushing, `pr_wait.py` monitoring, WIP-on-pushback,
+and authorship-preserving takeover; upstream: `make upstream ID=tstack-skills`).
+On a rebase conflict keep both sides' intent and rerun tests;
 never resolve by dropping the other side. Merge default into long-lived branches regularly.
 
 ## A fresh worktree
@@ -76,7 +79,9 @@ One CI run per finished change set, on the exact tree that merges. The rules:
   issue, an owner, or a review belong on one branch, not four.
 - **Draft while iterating.** A draft PR is skipped by the heavy jobs (the leak scan still
   runs on every non-draft PR and every push), so a half-finished push does not
-  pay for verification.
+  pay for verification. Disable auto-merge and leave any merge queue while
+  iterating; on owner pushback against an open PR, immediately convert it back
+  to draft with a `WIP:` title prefix ([`pr-lifecycle`](../.agents/skills/pr-lifecycle/SKILL.md)).
 - **Local gate before ready.** Run `make done` and then `make ci-local`
   yourself; `make ready` repeats `make done` on the tree it will push and
   refuses a dirty tree or a failing gate.

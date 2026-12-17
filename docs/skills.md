@@ -183,12 +183,17 @@ inside them must update the digest in the same change. An isolated copy must
 include [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md), not just link
 to it.
 
-## Reviewed security-audit tree
+## Reviewed security-audit and PR-lifecycle trees
 
-[`security-audit`](./security-audit.md) is a vendored Cloudflare tree; its
-provenance, boundaries, and rollback live on that page.
+- [`security-audit`](./security-audit.md) is a vendored Cloudflare tree; its
+  provenance, boundaries, and rollback live on that page.
+- [`pr-lifecycle`](../.agents/skills/pr-lifecycle/SKILL.md) adapts
+  [t3dotgg/tstack](https://github.com/t3dotgg/tstack) (`tstack-skills`, MIT,
+  pinned in `project.toml` and [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md))
+  with a hardened `pr_wait.py` monitor and tests; `sol-loop` and `full-send`
+  were declined.
 
-Declined upstream skills (already owned here): `replica-architect`
+Declined replica-skill items (owned here): `replica-architect`
 ([`STACK-DECISION.md`](./STACK-DECISION.md), `codebase-design`), `replica-build`
 and `replica-test` (`AGENTS.md`, `tdd`), `replica-backend`
 ([`security.md`](./security.md)), `replica-launch` (`frontend-design`),

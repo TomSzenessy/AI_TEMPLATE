@@ -328,3 +328,17 @@ purpose = "Adapted from upstream security-audit: source-first reconnaissance, co
 reviewed_on = "2026-11-05"
 permissions = "read-only / project-local"
 rollback = "remove the .agents/skills/security-audit directory and its [[skills]] entry"
+
+# Reviewed PR-lifecycle skill adapted from t3dotgg/tstack (MIT).
+# Consolidates babysit-pr (with hardened pr_wait.py + tests), file-pr,
+# leaving-pr-comments, modernize, takeover, and full-stop guardrails.
+# See THIRD_PARTY_NOTICES.md for the per-skill intake table.
+[[skills]]
+package = "t3dotgg/tstack@pr-lifecycle"
+source = "https://github.com/t3dotgg/tstack"
+revision = "b4260d887cf22bd26617cdf86847138577d46414"
+content_digest = "sha256:e62d7fa707055cf1526c5470d8ced43ea7d138c85faec0fbf4591488c966efba"
+purpose = "Adapted from upstream babysit-pr, file-pr, leaving-pr-comments, modernize, takeover, and full-stop guardrails: problem-first PR filing, hardened event-driven PR monitoring (pr_wait.py with opt-in --wait-bot, workspace-local .agent/pr-wait state, --timeout, and untrusted-data framing), attributed comments, conceptual modernization, authorship-preserving takeover, and WIP-on-pushback guardrails"
+reviewed_on = "2026-12-17"
+permissions = "project-local"
+rollback = "remove the .agents/skills/pr-lifecycle directory and its [[skills]] entry"

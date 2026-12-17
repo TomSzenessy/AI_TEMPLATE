@@ -94,6 +94,38 @@ triaged on 2026-12-01 (the archived `skills-backup/` tree was not).
 | `github-outside-sandbox` | declined: one host's sandbox escalation |
 | `fable-safe-prompt` | declined: rewords prompts to get past model safety classifiers |
 
+Reviewed 2026-12-17 under issue #173:
+
+| Upstream (pinned revision) | License | Local owners it shaped |
+| --- | --- | --- |
+| [t3dotgg/tstack](https://github.com/t3dotgg/tstack) `b4260d8` | MIT, (c) 2026 Theo Browne | `pr-lifecycle`, `agent-handover`, `review-practice`, `docs/collaboration.md`, `docs/skills.md` |
+
+One file is adapted code rather than rewritten guidance:
+[`pr-lifecycle/pr_wait.py`](./.agents/skills/pr-lifecycle/pr_wait.py) comes from
+`skills/babysit-pr/scripts/pr-wait` at `b4260d887cf22bd26617cdf86847138577d46414`,
+with an SPDX header, opt-in `--wait-bot` (default none so repos without Greptile
+or Macroscope do not hang), workspace-local `.agent/pr-wait` state/lock storage,
+`--timeout` and per-call `gh` timeouts, control-char/ANSI sanitization with
+untrusted-data framing on PR comments, and injectable runners for local tests.
+
+### Intake decisions: t3dotgg/tstack
+
+All 10 skills at the revision pinned in `make upstream ID=tstack-skills` were
+triaged on 2026-12-17.
+
+| Upstream | Decision and reason |
+| --- | --- |
+| `babysit-pr` (+ `scripts/pr-wait`) | adapted into `pr-lifecycle` + hardened `pr_wait.py`: replaces ad-hoc sleep loops with an event-driven PR watcher; drops T3-only and `.macroscope` coupling and fixes infinite wait without gating bots |
+| `file-pr` | adapted into `pr-lifecycle`: problem-first title/body, Verification section, honest model attribution, pre-submit leak check, and REST fallback; reconciled with `docs/collaboration.md` draft-to-ready and `ci-local` hash |
+| `leaving-pr-comments` | adapted into `pr-lifecycle`: `[!NOTE]` agent-on-behalf-of-user callout, pre-post leak check, and verify comment URL before resolving threads; respects outbound-message authorization |
+| `modernize` | adapted into `pr-lifecycle` (+ `docs/collaboration.md` pointer): conceptual drift check beyond clean rebase, `MODERNIZE`/`REWORK`/`CLOSE` gate before pushing, `git range-diff`; gates force-push and close on owner permission |
+| `takeover` | adapted into `pr-lifecycle`: preserves verified Git authorship and `Co-authored-by` (including squash merges), replacement-branch commit import, anti-sunk-cost verification, and source-PR recheck |
+| `full-stop` | guardrails distilled into `pr-lifecycle` and `docs/collaboration.md`: disable auto-merge/merge-queue while iterating, WIP-on-pushback (`gh pr ready --undo` + `WIP:`), ready-unmerged receipt; drops `"Full stop."` trigger and blanket permission overrides |
+| `catch-up` | distilled into `agent-handover`: `DROP` vs `CONTINUE` staleness triage (owner-approved close, keep shared issue open for teammate PR), 4-bullet 15-second brief, and handle-only resource cleanup; drops T3-only thread settle and implicit auto-close |
+| `council` | distilled into `review-practice` (`references/outside-and-panel.md`): round barrier (no edits before all panel reviewers finish) and `git diff --shortstat` diff-bloat stop; drops `N/10` scores, unbounded loops, and hardcoded vendor models |
+| `sol-loop` | declined: vendor-locked (`GPT Sol`, T3 `delegate_task`), conflicts with `blocker`/`ship-with-residuals` verdicts, duplicates `plan-and-build` + `review-practice` (2-line blocker-ID tracking and round-cap escalation noted in `review-practice`) |
+| `full-send` | declined: conflicts with one-way-door contract (`AGENTS.md`, `project.toml [autonomy]`, `docs/delegation.md`): authorizes unattended merge, force-push, and overriding human-review stamps on a two-word phrase |
+
 ### Vendored skill tree: security-audit
 
 This tree is different from the distilled material above: its phase companions,
@@ -112,8 +144,8 @@ Anything, UI UX Pro Max, vercel-labs/skills, REA, API Anything) are linked as
 routes in [`resources.toml`](./resources.toml), not copied.
 
 The MIT License text below applies to each MIT source above (Superpowers, both
-Addy Osmani repositories, Agent-Reach, davidondrej/skills, and the
-security-audit skill), with its own copyright line from the table.
+Addy Osmani repositories, Agent-Reach, davidondrej/skills, t3dotgg/tstack, and
+the security-audit skill), with its own copyright line from the table.
 
 ## License (replica-skill; same MIT text for the sources above)
 

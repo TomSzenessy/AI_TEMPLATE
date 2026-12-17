@@ -74,8 +74,9 @@ Read in this order:
 
 **Approval standard:** ship when it clearly improves code health and meets
 acceptance, even if imperfect. Do not block on taste. Do not pass what you
-have not run. On a re-review, check that earlier blockers are fixed and nothing
-broke; raise new points only if serious.
+have not run. On a re-review, mark each prior blocker ID `resolved` or
+`still open: <reason>` and check nothing broke; raise new points only if
+serious. Hitting a round cap is not approval — summarize both sides for the owner.
 
 ### Severity
 

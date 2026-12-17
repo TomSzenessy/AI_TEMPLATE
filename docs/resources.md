@@ -156,8 +156,7 @@ An entry may pin its reviewed upstream: `repo`, 40-hex `revision`, `license`,
 - `make kit-report UPSTREAM=<id> TITLE=... BODY=path` drafts an upstream issue
   in ignored `.agent/upstream-reports/`; never filed by it.
 
-Records added 2026-11-05: `agent-reach` and `security-audit-skill`
-(`make upstream ID=<id>`; see [skills.md](./skills.md)).
+Recent pins: `agent-reach`, `security-audit-skill` (2026-11-05), `tstack-skills` (2026-12-17) ([skills.md](./skills.md)).
 
 ## Skill and example acceptance gate
 

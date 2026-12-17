@@ -1,6 +1,6 @@
 ---
 name: agent-handover
-description: Start, resume, or conclude substantial cross-session work while preserving a concise, redacted handover and a concrete next action.
+description: Start, resume, catch up on, or conclude substantial cross-session work while preserving a concise, redacted handover, staleness triage, and a concrete next action.
 ---
 
 # Agent handover
@@ -20,6 +20,27 @@ For a short self-contained change, use the normal issue and verification loop.
 3. Preserve unrelated uncommitted changes and secrets boundaries. Persist
    blockers, dependencies, and handoff state in issues or `HANDOVER.md` — chat
    history vanishes on compaction.
+
+## Catch up on stale work (DROP vs CONTINUE)
+
+When asked to catch up on an old branch, PR, or thread, fetch `origin` and check
+live GitHub before editing:
+
+- **DROP** only when evidence is clear (PR merged/closed, issue solved or
+  obsoleted on default, or superseded by a teammate's further-along PR). Closing
+  PRs/issues or posting a teammate handoff comment requires explicit owner
+  authorization; if closing in favor of a teammate's *open* PR, leave the shared
+  issue open. Clean up task-started processes/resources strictly by recorded
+  handle (task ID, verified PID/command line, temp DB/branch name) — never kill
+  by port, process name, or wildcard. Leave unrelated dirty edits untouched and
+  note them.
+- **CONTINUE** when still needed or borderline: check base-branch drift for
+  conceptual conflicts (use [`pr-lifecycle`](../pr-lifecycle/SKILL.md) for open
+  PR modernization), then present a 15-second plain-English brief:
+  - **What this is:** one sentence on the problem and why it still matters.
+  - **Where it's at:** PR/issue link, built state, rebase/rework status, and live CI/review state.
+  - **What's left:** 1–3 bullets on actual blockers or remaining work.
+  - **Next step:** one concrete action or decision, recommendation first.
 
 ## While working
 
