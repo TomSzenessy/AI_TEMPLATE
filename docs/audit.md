@@ -24,15 +24,26 @@ and third-party confidential material.
 
 ## Coverage before conclusions
 
-1. Read `AGENTS.md`, `project.toml`, this index, and all scoped instructions.
-2. Inventory every tracked product/config/test/doc/creative file. Record the
-   inventory scope and exclusions in the audit issue or ephemeral review packet.
-3. Partition by surface and concern (behavior, security/privacy, architecture,
-   tests, performance, docs, dependencies, operations). Use independent
-   subagents when the host supports them; give each a disjoint scope and the
-   same issue/evidence contract.
-4. Reconcile the partitions against the inventory. Never claim “every line” or
-   “no issue” without a coverage count and known blind spots.
+1. Read `AGENTS.md`, `project.toml`, [`README.md`](./README.md), and all scoped
+   instructions. Check recent `git log` plus recent merged and open GitHub
+   PRs/issues so fresh regressions are caught and in-flight work is not
+   duplicated.
+2. Run the deterministic pre-pass before manual reading: `make inventory`,
+   `make garden`, `make graph`, and any surface rot finders declared in
+   `project.toml` (`[[surfaces]].garden`). Use the inventory of every tracked
+   product/config/test/doc/creative file and these automated dead-code,
+   coupling, and staleness signals as the baseline; record scope and exclusions
+   in the audit issue or ephemeral review packet.
+3. Partition by surface and concern (`behavior/bugs`, `dead/legacy code`,
+   `redundancy / single source of truth`, `security/privacy`,
+   `architecture/maintainability`, `tests`, `performance/bottlenecks/scalability`,
+   `docs`, `dependencies`, `operations`). When the host supports parallel
+   subagents, fan out read-only subagents over disjoint file lists with the
+   same finding/evidence schema; subagents return structured findings only and
+   never edit files or file issues directly.
+4. Reconcile the partitions against the inventory and deduplicate overlapping
+   findings across subagents. Never claim “every line” or “no issue” without a
+   coverage count and known blind spots.
 5. Reproduce bugs and performance claims before ranking them. Mark hypotheses
    as hypotheses.
 
@@ -55,13 +66,17 @@ queue unless they block a stated goal.
 
 ## Filing and sorting
 
-Search existing issues and the error ledger before creating anything. In
-report-only mode, stop at the evidence ledger and proposed issue titles. When
-authorized to mutate the register, use the canonical
-[`ISSUE_TEMPLATE.md`](./ISSUE_TEMPLATE.md) and `make issue`; update a matching
-issue rather than copying it. Sort independent work by user/security impact,
-then release blocker, reliability/data loss, performance/scalability,
-maintainability, and cleanup. A P0/P1 label is not a substitute for evidence.
+Search open and closed issues (`gh issue list --state all`) and
+[`ERROR_LOG.md`](./ERROR_LOG.md) before creating anything. In report-only mode,
+stop at the evidence ledger and proposed issue titles. When authorized to
+mutate the register, only the orchestrator files or updates issues (after
+deduplicating subagent findings), using the canonical
+[`ISSUE_TEMPLATE.md`](./ISSUE_TEMPLATE.md) and `make issue` — update a matching
+issue rather than copying it. If a target repository has no issue template, ask
+the owner for one before filing rather than inventing a format. Sort
+independent work by user/security impact, then release blocker,
+reliability/data loss, performance/scalability, maintainability, and cleanup. A
+P0/P1 label is not a substitute for evidence.
 
 ## Audit-to-implementation handoff
 
