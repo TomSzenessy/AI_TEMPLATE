@@ -13,7 +13,16 @@ from unittest import mock
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
 
+sys.path.insert(0, str(TOOLS / "tests"))
+from fixtures import IN_TEMPLATE  # noqa: E402 - fixtures path added above
 import run_tests  # noqa: E402 - test adds tools/ to sys.path first
+
+
+def _stale_modules(names: frozenset[str], *, template: bool) -> list[str]:
+    missing = {name for name in names if not (run_tests.TESTS_DIR / name).is_file()}
+    if not template:
+        missing.difference_update({"test_guided_init.py", "test_init_identity.py", "test_semantic_code.py"})
+    return sorted(missing)
 
 
 def _run(argv: list[str]) -> tuple[int, str]:
@@ -35,8 +44,14 @@ class RunTestsTests(unittest.TestCase):
 
     def test_slow_modules_name_real_files(self) -> None:
         # A renamed or deleted heavy module would silently fall into the fast loop's skip list.
-        missing = sorted(n for n in run_tests.SLOW_MODULES if not (run_tests.TESTS_DIR / n).is_file())
+        missing = _stale_modules(run_tests.SLOW_MODULES, template=IN_TEMPLATE)
         self.assertEqual(missing, [], f"stale SLOW_MODULES entries: {missing}")
+
+    def test_setup_pruning_does_not_hide_stale_names(self) -> None:
+        names = frozenset({"test_guided_init.py", "test_guided_inti.py"})
+        with self._suite({}):
+            self.assertEqual(_stale_modules(names, template=False), ["test_guided_inti.py"])
+            self.assertEqual(_stale_modules(names, template=True), sorted(names))
 
     def test_fast_mode_skips_slow_modules_and_full_mode_keeps_them(self) -> None:
         with self._suite({"test_a.py": "", "test_b.py": ""}), mock.patch.object(run_tests, "SLOW_MODULES", frozenset({"test_b.py"})):

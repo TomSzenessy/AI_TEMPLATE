@@ -20,6 +20,7 @@ from fixtures import (TOOLS, Scratch, clean_env, copy_template_sources, git_in, 
 from kit import (core, docmeta)  # noqa: E402
 
 
+@template_only
 class TrialTests(Scratch):
     """make trial: the build-trial request format, setup, and friction analysis."""
 
@@ -66,7 +67,6 @@ class TrialTests(Scratch):
         for path in sorted((TOOLS.parent / trial.TRIALS).glob("*.toml")):
             self.assertEqual(trial.load_trial(TOOLS.parent, path.stem)["id"], path.stem)
 
-    @template_only
     def test_new_mode_prepares_an_initialized_copy(self) -> None:
         from kit import trial
         with tempfile.TemporaryDirectory() as folder:
