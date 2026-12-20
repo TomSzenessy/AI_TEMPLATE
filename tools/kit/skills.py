@@ -16,7 +16,7 @@ from .core import (
 )
 
 
-BUNDLED_SKILLS = {"agent-handover", "quality-loop", "repository-audit"}
+BUNDLED_SKILLS = {"agent-handover", "metric-diagnostics", "quality-loop", "repository-audit"}
 RESOURCE_KINDS = {"library-docs", "platform-policy", "accessibility", "security", "media", "skills", "design"}
 RESOURCE_TRUSTS = {"official", "first-party", "reviewed", "discovery"}
 

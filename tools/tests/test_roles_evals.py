@@ -11,7 +11,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 ROOT = TOOLS.parent
 sys.path.insert(0, str(TOOLS))
 
-from kit import adapters, hygiene  # noqa: E402 -- kit imports after fixtures path setup
+from kit import adapters, hygiene, skills  # noqa: E402 -- kit imports after fixtures path setup
 
 try:  # pruned from cloned projects once setup completes (#169); this suite must still collect there
     from kit import evals
@@ -124,6 +124,24 @@ class EvalTests(unittest.TestCase):
             self.assertIn(f"{tool}(.agents/evals/**)", denied)
         self.assertTrue(set(denied).isdisjoint(command[: command.index("--disallowedTools")]))
 
+    def test_skill_requests_require_one_affirmative_answer(self) -> None:
+        tasks = self.tasks()
+        for task_id, skill in {
+            "conversion-drop": "metric-diagnostics",
+            "improve-benchmark": "experiment-lab",
+            "meeting-agenda": "meeting-intake",
+            "spec-breakdown": "plan-and-build",
+            "design-handoff": "ux-quality",
+            "verify-interaction": "systematic-debugging",
+            "research-slides": "pitch-from-evidence",
+        }.items():
+            with self.subTest(task=task_id):
+                task = tasks[task_id]
+                self.assertTrue(evals.answer_matches(task, skill))
+                self.assertTrue(evals.answer_matches(task, f"`{skill}`"))
+                self.assertFalse(evals.answer_matches(task, f"not {skill}"))
+                self.assertFalse(evals.answer_matches(task, f"{skill} or something else"))
+
     def test_loose_regexes_reject_wrong_and_negated_answers(self) -> None:
         tasks = self.tasks()
         cases = {
@@ -144,6 +162,16 @@ class EvalTests(unittest.TestCase):
                 self.assertTrue(evals.answer_matches(tasks[task_id], answer), (task_id, answer))
             for answer in bad:
                 self.assertFalse(evals.answer_matches(tasks[task_id], answer), (task_id, answer))
+
+
+class SkillUpdateTests(unittest.TestCase):
+    def test_metric_skill_works_with_pre_update_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            skill = root / ".agents/skills/metric-diagnostics"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("# Metric diagnostics")
+            skills.check_skill_admission(root, {"capabilities": {"local_skills": []}})
 
 
 class HygieneTests(unittest.TestCase):

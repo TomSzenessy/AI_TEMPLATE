@@ -13,6 +13,13 @@ servers, so runs stay fast and deterministic and records pass rate, turns, time,
 `.agent/evals/`. Re-run it after changing `AGENTS.md`, the map, or the docs.
 A change to the kit that lowers the pass rate or raises cost is a regression.
 
+The navigation suite pairs explaining a conversion drop with improving a
+benchmark. Keep both when editing metric triggers. Other prompts cover meeting
+prep, PRD breakdown, design handoff, interaction failures and slide exports.
+These answers must name one skill. Negated and mixed answers fail.
+A correct name demonstrates discovery only. Check the selected instructions
+on a representative input separately.
+
 For changes to the skills or gates, also run a **build trial**:
 `make trial NAME=<request>` copies this working tree into a fresh `make init`
 project outside the repository (or, for `mode = "adopt"`, an existing codebase

@@ -13,6 +13,16 @@ want a description; specific and with options; an interface with satisfying
 animations; structured; impress me; do not overcomplicate; avoid borders, use
 shading for contrast; verify everything visually.
 
+## Implementing a supplied design
+
+Identify the exact frame, variant, viewport and state. If only a screenshot
+is available, label inferred interactions and responsive behavior. Match
+the design to existing components and tokens before adding any. Treat
+generated snippets as reference material. Flag conflicts with accessibility
+or project conventions and record the choice. Compare the rendered result
+with the same frame at the same size, then exercise the flow at a second
+width to catch layout assumptions.
+
 ## 1. Show it, then say less
 
 - Lead every screen with a visual: graph, diagram, map, timeline, meter, grid of

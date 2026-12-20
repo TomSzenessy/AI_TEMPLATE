@@ -133,12 +133,11 @@ the orchestrator. REA's optional path and source/release distinction are in the
 
 ## First-party resource map
 
-The machine-readable list of every reviewed resource is in [`../resources.toml`](../resources.toml).
-Run `make resources` to validate and display it. Each entry records the purpose, 
-official source, trust level, and scope. Before adopting a resource: check the 
-source's current version, accessibility, licenses, and dependencies; compare 
-against the already-reviewed local skills first; and verify the exact interaction 
-path and quality oracle rather than relying on popularity or descriptions.
+Run `make resources` for the full [registry](../resources.toml).
+
+| Resource | When to consult it |
+| --- | --- |
+| `openai-plugins` | Compare request wording and examples for meetings, specs, UI verification, reports or metric analysis. See the [intake decisions](../THIRD_PARTY_NOTICES.md#openai-plugin-examples). |
 
 ### Upstream records
 
