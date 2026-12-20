@@ -16,6 +16,7 @@ A change to the kit that lowers the pass rate or raises cost is a regression.
 The navigation suite pairs explaining a conversion drop with improving a
 benchmark. Keep both when editing metric triggers. Other prompts cover meeting
 prep, PRD breakdown, design handoff, interaction failures and slide exports.
+These answers must name one skill. Negated and mixed answers fail.
 A correct name demonstrates discovery only. Check the selected instructions
 on a representative input separately.
 

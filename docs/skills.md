@@ -100,9 +100,10 @@ First-party skills include
   and `web-quality` carry the everyday engineering loop
   ([notices](../THIRD_PARTY_NOTICES.md), with per-skill intake decisions).
 
-First-party skills are source-controlled, declared in
+Declare project skills in
 `project.toml [capabilities].local_skills`, not third-party `[[skills]]`.
-Core defaults: `tools/kit/skills.py:BUNDLED_SKILLS`.
+Kit defaults like `metric-diagnostics` use `tools/kit/skills.py:BUNDLED_SKILLS`
+so upgrades need no manifest edit.
 Third-party skills added later must include exact package/source match, an
 immutable revision, a matching whole-tree `content_digest`, a real review date,
 least-privilege permissions, and a rollback action. Add a new skill only when
