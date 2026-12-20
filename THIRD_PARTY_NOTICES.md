@@ -31,13 +31,14 @@ repository carry SPDX headers identifying the upstream source and revision.
 
 ## Workflow material distilled from public skill collections
 
-Reviewed 2026-10-13 under issue #100. These sources were read in full at the
-pinned revisions below; their ideas were merged by trigger and rewritten in
+Initial review 2026-10-13 under issue #100. Later reviews are dated in
+`resources.toml`. Ideas were merged by trigger and rewritten in
 this repository's voice, so no local file is a copy of an upstream file.
 Local skills carry no per-file notices; this section is the single record.
 
 | Upstream (pinned revision) | License | Local owners it shaped |
 | --- | --- | --- |
+| [openai/plugins](https://github.com/openai/plugins) `9eb71b6` | Mixed, see [scope](#openai-plugin-examples) | `meeting-intake`, `plan-and-build`, `ux-quality`, `systematic-debugging`, `pitch-from-evidence`, `metric-diagnostics` |
 | [obra/superpowers](https://github.com/obra/superpowers) `bb92a77` | MIT, (c) 2025 Jesse Vincent | `plan-and-build`, `systematic-debugging`, `review-practice`, `docs/skills.md` |
 | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) `aeac41d` | MIT, (c) 2025 Addy Osmani | `plan-and-build`, `systematic-debugging`, `review-practice`, `stack-foundation`, `docs/engineering.md`, `docs/security.md`, `docs/verification.md`, `docs/resources.md`, `docs/adr/README.md` |
 | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) `afa8da9` | MIT, (c) 2026 Addy Osmani | `web-quality` |
@@ -107,6 +108,26 @@ with an SPDX header, opt-in `--wait-bot` (default none so repos without Greptile
 or Macroscope do not hang), workspace-local `.agent/pr-wait` state/lock storage,
 `--timeout` and per-call `gh` timeouts, control-char/ANSI sanitization with
 untrusted-data framing on PR comments, and injectable runners for local tests.
+
+### OpenAI plugin examples
+
+Reviewed selected examples on 2026-12-20. `make upstream ID=openai-plugins`
+lists the exact paths at the reviewed revision. The catalog has no blanket
+license. The selected Notion examples carry the MIT license (Copyright 2025
+Notion Labs, Inc.), Superpowers uses MIT (Copyright 2025 Jesse Vincent) and
+Figma points to its Developer Terms. No license was identified for the other
+selected examples. Local instructions and examples were written independently.
+
+| Source area | What changed here |
+| --- | --- |
+| Notion | Meeting prep ends with an agenda. Recaps preserve uncertainty. Plans link requirements to tests. |
+| Figma and Build Web Apps | Map a supplied frame to local components and verify the actual interaction after a fix. |
+| Data Analytics and Build Web Data Visualization | Reconcile rates and totals, then check charts in the delivered file. |
+| Superpowers and Plugin Eval | Use realistic request wording in descriptions and check nearby requests for misrouting. |
+
+Other specialist and provider workflows stay upstream until a project needs
+them. No plugin code, manifests, hooks, service connections or permissions
+were imported. Revert the intake commit to undo these changes.
 
 ### Intake decisions: t3dotgg/tstack
 

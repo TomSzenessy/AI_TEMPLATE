@@ -98,3 +98,38 @@ expect = '''make pull-first'''
 id = "model-output-trust"
 prompt = "Code is about to act on a language model's answer inside the product. Which document says how to confine the model? Reply with the file path only."
 expect = '''model-integration\.md'''
+
+[[tasks]]
+id = "conversion-drop"
+prompt = "Conversion dropped even though mobile and desktop rates both improved. Which skill explains the discrepancy? Reply with the skill name only."
+expect = "metric-diagnostics"
+
+[[tasks]]
+id = "improve-benchmark"
+prompt = "We want to improve our benchmark score with controlled experiments. Which skill should we use? Reply with the skill name only."
+expect = "experiment-lab"
+
+[[tasks]]
+id = "meeting-agenda"
+prompt = "Prepare a 20-minute agenda to decide a migration using last week's notes. Which skill covers this? Reply with the skill name only."
+expect = "meeting-intake"
+
+[[tasks]]
+id = "spec-breakdown"
+prompt = "Break this PRD into implementation tasks with acceptance checks. Which skill covers this? Reply with the skill name only."
+expect = "plan-and-build"
+
+[[tasks]]
+id = "design-handoff"
+prompt = "Implement this Figma frame with our existing components. Which skill covers the visual handoff? Reply with the skill name only."
+expect = "ux-quality"
+
+[[tasks]]
+id = "verify-interaction"
+prompt = "The save button stopped working after the last update. Which skill should I use to isolate the cause? Reply with the skill name only."
+expect = "systematic-debugging"
+
+[[tasks]]
+id = "research-slides"
+prompt = "Turn our research results into sourced slides and check the exported figures. Which skill covers this? Reply with the skill name only."
+expect = "pitch-from-evidence"

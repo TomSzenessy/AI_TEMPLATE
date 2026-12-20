@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Finds and proves the root cause of a failure before any fix; Use when a test, build, or flaky check fails, behavior is unexpected, a fix did not work, the user asks "why does this happen", or you are about to guess at a change.
+description: "Finds and proves the root cause of failures. Use for unexpected behavior, flaky checks, failed builds, \"debug this broken UI interaction\", \"why does this happen\", or when a fix failed or would be a guess."
 ---
 
 # Systematic debugging
@@ -22,6 +22,11 @@ applies. Systematic is faster than thrash.
    `EL-###` row means the fix is recorded; use it.
 3. **Reproduce deterministically**: exact command, input, environment. Cannot
    reproduce: gather more data (logs, versions, timing); do not guess a fix.
+   For a broken UI interaction, capture the starting state, viewport, exact
+   input and expected visible change. Follow the event through the handler,
+   request (if any) and render. Compare the first divergence with a working
+   path. After repair, replay the same action and check the visible result
+   and a neighboring interaction. A clean console alone proves neither.
 4. **Check what changed**: `git diff`, `git log -p -- <path>`, new
    dependency, config, environment. A regression: `git bisect run <cmd>`.
 5. **Multi-component flow** (CI to build to deploy, API to service to store):

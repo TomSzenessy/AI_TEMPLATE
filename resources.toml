@@ -560,3 +560,36 @@ files = [
   { path = "skills/catch-up/SKILL.md", when = "checking upstream DROP vs CONTINUE thread triage" },
   { path = "skills/council/SKILL.md", when = "checking upstream multi-model panel review notes" },
 ]
+
+[[resources]]
+id = "openai-plugins"
+kind = "skills"
+source = "https://github.com/openai/plugins/tree/9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4"
+trust = "discovery"
+access = "read-only"
+scope = "agent"
+summary = "Selected plugin examples for natural requests, meeting prep, planning, design handoff, debugging, metric analysis and report verification. Ideas only."
+repo = "openai/plugins"
+revision = "9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4"
+license = "Mixed per plugin (MIT, Figma Developer Terms, unspecified). No root license."
+reviewed_on = "2026-12-20"
+adapted_into = [
+  ".agents/skills/meeting-intake/SKILL.md",
+  ".agents/skills/plan-and-build",
+  ".agents/skills/ux-quality",
+  ".agents/skills/systematic-debugging/SKILL.md",
+  ".agents/skills/metric-diagnostics/SKILL.md",
+  ".agents/skills/pitch-from-evidence/SKILL.md",
+  ".agents/evals/navigation.toml",
+]
+files = [
+  { path = "plugins/notion/skills/notion-meeting-intelligence/SKILL.md", when = "preparing a decision agenda" },
+  { path = "plugins/notion/skills/notion-knowledge-capture/SKILL.md", when = "updating a prior decision" },
+  { path = "plugins/notion/skills/notion-spec-to-implementation/SKILL.md", when = "mapping requirements to tasks" },
+  { path = "plugins/figma/skills/figma-design-to-code/SKILL.md", when = "mapping a design to existing components" },
+  { path = "plugins/build-web-apps/skills/frontend-testing-debugging/SKILL.md", when = "verifying a repaired browser interaction" },
+  { path = "plugins/data-analytics/skills/metric-diagnostics/SKILL.md", when = "comparing metrics across segments or reports" },
+  { path = "plugins/build-web-data-visualization/skills/reports-pdfs-and-slide-automation/SKILL.md", when = "reviewing exported figures" },
+  { path = "plugins/superpowers/skills/writing-skills/SKILL.md", when = "wording symptom-based triggers" },
+  { path = "plugins/plugin-eval/skills/improve-skill/SKILL.md", when = "comparing discovery before and after a skill edit" },
+]

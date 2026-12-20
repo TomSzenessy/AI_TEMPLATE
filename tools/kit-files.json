@@ -29,6 +29,7 @@
 ".agents/skills/meeting-intake/SKILL.md",
 ".agents/skills/meeting-intake/meetings.py",
 ".agents/skills/meeting-intake/tests/test_meetings.py",
+".agents/skills/metric-diagnostics/SKILL.md",
 ".agents/skills/parity-check/SKILL.md",
 ".agents/skills/parity-check/imgdiff.py",
 ".agents/skills/parity-check/parity.py",

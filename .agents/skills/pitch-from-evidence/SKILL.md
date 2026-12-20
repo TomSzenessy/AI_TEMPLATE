@@ -1,6 +1,6 @@
 ---
 name: pitch-from-evidence
-description: "Build a presentation, pitch, demo script, or report whose every number and claim has a source; preparing a talk, stakeholder update, investor or grant pitch, release note, paper, or results write-up"
+description: "Builds sourced presentations, reports and demo scripts. Use for \"turn research into slides\", \"export a PDF report\", a stakeholder update, investor or grant pitch, release notes, paper or results write-up."
 ---
 
 # Pitch from evidence
@@ -31,7 +31,12 @@ of work.
    pressure. When numbers keep changing, keep them and their sources in one file
    under `docs/`, changed in the same PR as the work (a new document needs an
    `<!-- index: ... -->` line, a link from `docs/README.md` and `make sync`).
-6. **Pre-demo preflight & final recount.** Run a single GO/NO-GO preflight
+6. **Inspect the export.** Open the delivered deck or PDF at viewing size.
+   Check that labels, units, sources and caveats survive cropping and page
+   breaks. Give interactive charts a static view that shows the takeaway
+   without hovering. Include a text equivalent for each essential figure.
+   If export or inspection is unavailable, state exactly what was checked.
+7. **Pre-demo preflight & final recount.** Run a single GO/NO-GO preflight
    check (env vars, API keys, live smoke path) and re-read every live number
    from its source right before presenting; numbers drift while work continues.
 

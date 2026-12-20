@@ -63,7 +63,7 @@ privilege, real artifact oracle, and rollback.
 
 ## Bundled project-local workflows
 
-The template ships small, composable first-party skills:
+First-party skills include
 
 - [`../.agents/skills/agent-handover/SKILL.md`](../.agents/skills/agent-handover/SKILL.md)
   keeps substantial work resumable;
@@ -84,13 +84,13 @@ The template ships small, composable first-party skills:
   recovers authorized app/protocol behavior contracts and compares a bounded
   reconstruction;
 - [`../.agents/skills/experiment-lab/SKILL.md`](../.agents/skills/experiment-lab/SKILL.md)
-  reaches a measured score through a deterministic core, a local lab, and a
-  ledger of one-change experiments;
+  improves a score through controlled experiments;
+- [`metric-diagnostics`](../.agents/skills/metric-diagnostics/SKILL.md)
+  explains KPI changes and dashboard discrepancies;
 - [`../.agents/skills/pitch-from-evidence/SKILL.md`](../.agents/skills/pitch-from-evidence/SKILL.md)
-  builds a pitch or results report from a claim table in which every number
-  has a source;
+  checks claims and exported slides or reports;
 - [`meeting-intake`](../.agents/skills/meeting-intake/SKILL.md)
-  turns meeting notes into decisions and issues;
+  prepares agendas and extracts decisions and actions from notes;
 - [`../.agents/skills/platform-reach/SKILL.md`](../.agents/skills/platform-reach/SKILL.md)
   gives one read-only route per public platform (web/RSS, GitHub, YouTube,
   Bilibili, X/Twitter, Reddit, Facebook, Instagram, LinkedIn, V2EX,

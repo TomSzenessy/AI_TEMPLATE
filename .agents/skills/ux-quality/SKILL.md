@@ -1,6 +1,6 @@
 ---
 name: ux-quality
-description: "The UI/UX bar for building and reviewing interfaces: the owner's visual-first, borderless, Apple/Google-style look, platform conventions, tokens, every screen state, accessibility, ethical onboarding, and screenshot review at real device sizes. Use whenever a change touches what users see or tap."
+description: "Builds and reviews interfaces. Use for changes to what users see or tap, \"implement this Figma design\", \"match this mockup\", UI polish, accessibility or screenshot review."
 pack: product
 ---
 
@@ -137,7 +137,8 @@ detail. Steps 1-2 audit and critique; step 3 polishes.
    blockers (required to close a UI feature and before release).
 3. Fix, re-screenshot, and compare before/after with `parity-check`'s
    `imgdiff.py --mode pixel` at the same viewport/state.
-4. Walk key flows as a first-time user: count steps to first value.
+4. Walk key flows as a first-time user. Count steps to first value and
+   record the control used, visible result and any untested states.
 
 **UI UX Pro Max** (`make upstream ID=ui-ux-pro-max-design-intel`): style,
 palette, font, chart, motion CSVs when `docs/design.md` leaves a choice open

@@ -17,7 +17,7 @@ exercises; each gets a test in the task that owns the code>
 Files: create `...`, modify `...:120-145`, test `tests/...`
 Consumes: <exact signatures from earlier tasks>   Produces: <exact names/types later tasks use>
 Acceptance:
-- [ ] <specific, testable condition>
+- [ ] <spec section or issue criterion> → <observable result> → <test name>
 Steps:
 - [ ] Failing test `test_name`: <assertions with the real expected values>
 - [ ] Run `<command>`; expected: FAIL with `<message>`
@@ -31,6 +31,10 @@ Steps:
 ### Risks
 | Risk | Impact | Mitigation |
 ```
+
+For a supplied spec, check both directions. Each requirement has a task and
+test or an explicit deferral with a reason. Each task serves a requirement
+or a named prerequisite. Link evidence back as tasks land.
 
 Checklist before posting: every design criterion maps to a task; no task over
 ~5 files or needing "and" in its title; each task has a verification command;

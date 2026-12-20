@@ -1,6 +1,6 @@
 ---
 name: plan-and-build
-description: Takes a feature or change that spans several files from a vague idea to an approved design, a plan, and a reviewed, merged branch; Use when asked to build or change something non-trivial, requirements are unclear, or the user says "plan this", "let's build X", "brainstorm", "write a spec", or "execute the plan".
+description: "Turns a spec or idea into an implementation plan and reviewed change. Use for non-trivial features, unclear requirements, \"brainstorm\", \"write a spec\", \"break this PRD into tasks\", \"plan this\" or \"execute the plan\"."
 ---
 
 # Plan and build
@@ -12,7 +12,8 @@ If work outgrows its size mid-task, stop and say so.
 
 ## 1. Refine the idea (owner dialogue)
 
-Find out what the owner actually wants and why before designing anything.
+For a supplied spec, identify its revision, priorities, gaps and conflicts.
+Keep proposals separate from requirements. Stop at the requested deliverable.
 
 - Read first (`make where Q="<topic>"`, nearest `AGENTS.md`, issues); never ask
   what the repo can answer.
