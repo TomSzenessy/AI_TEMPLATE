@@ -50,7 +50,8 @@ Change two of them at once, by a lot. 16 beside 18 px is a mistake; 16 beside
   secondary text is a tint of that surface, never grey.
 - To be bold, commit: one full-bleed `.band` (deep) or `.flood` (the accent)
   beats ten small coloured pieces; so does bare paper with one huge thing on it. Fields, options and buttons inside it re-colour themselves;
-  `.btn.primary` turns `pop`. Do not write your own band buttons.
+  `.btn.primary` turns `pop` on a band, ink or white on a
+  flood. Do not write your own buttons for them.
 - Text on a filled status shape: `--color-surface`, never fixed white; the
   fill changes with the scheme.
 - **Dark mode is its own design:** no pure inversions. Higher = lighter,

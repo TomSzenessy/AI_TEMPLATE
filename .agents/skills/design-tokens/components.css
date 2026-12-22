@@ -99,16 +99,16 @@
     --color-danger: var(--color-on-accent); --color-success: var(--color-on-accent); --color-warning: var(--color-on-accent);
     --color-danger-soft: var(--color-accent-hover); --color-success-soft: var(--color-accent-hover); --color-warning-soft: var(--color-accent-hover);
   }
-  :is(.band, .flood) :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) .muted { color: inherit; }
-  .band .btn.primary { background: var(--color-pop); color: var(--color-on-pop); }
+  :is(.band, .toast, .flood) :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) .muted { color: inherit; }
+  :is(.band, .toast) .btn.primary { background: var(--color-pop); color: var(--color-on-pop); }
   .flood .btn.primary { background: var(--color-on-accent); color: var(--color-accent); }
-  .band :is(.switch:checked, .meter > i) { background: var(--color-pop); }
+  :is(.band, .toast) :is(.switch:checked, .meter > i) { background: var(--color-pop); }
   .flood :is(.switch:checked, .meter > i) { background: var(--color-on-accent); }
   @media (hover: hover) and (pointer: fine) {
-    .band .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-pop-hover); }
+    :is(.band, .toast) .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-pop-hover); }
     .flood .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-on-accent); color: var(--color-accent); box-shadow: var(--shadow-lift); }
   }
-  :is(.band, .flood) a:not(.btn) { color: inherit; }
+  :is(.band, .toast, .flood) a:not(.btn) { color: inherit; }
 
   /* Pickable card or row: a real <button> or <label> with a radio inside. Selected = tint, never an outline. */
   .option { display: grid; gap: 4px; width: 100%; padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-surface-3); color: inherit; text-align: start; cursor: pointer; transition: background-color var(--time-base) var(--ease-out), transform var(--time-press) var(--ease-out); }

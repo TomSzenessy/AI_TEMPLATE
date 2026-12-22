@@ -70,9 +70,9 @@ already picked, passed to `theme.py`. When the brief is silent, a utility takes
 `ux-quality` step 2. Depth comes from tiers and shadow either way.
 
 - **Colour roles**, not colours: bg, surface tiers (surface, surface-2,
-  surface-3), text, text-muted, accent, accent-hover, accent-text, accent-soft,
+  surface-3, surface-hover), text, text-muted, accent, accent-hover, accent-text, accent-soft,
   on-accent, danger, success, warning (each with a `-soft` tint), focus, a
-  full-bleed `band` with band-raised, on-band, on-band-muted and on-band status colours, one bright `pop` for it (on-pop, pop-hover), a `chart` set for graphs and legends, and a `dark`
+  full-bleed `band` with band-raised, band-hover, on-band, on-band-muted and on-band status colours, one bright `pop` for it (on-pop, pop-hover), a `chart` set for graphs and legends, and a `dark`
   group with the same roles. Original mode has no `border` role: separate with
   tiers, shadow and gap. Reference mode adds `border` or `border-input` only
   when the reference product really has them. Count the greys the app uses.

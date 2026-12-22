@@ -11,6 +11,10 @@ composition and the concept.
 - Order by the user's next decision, not by your data model.
 - **Progressive disclosure:** show the 3 options most people use; the rest
   behind "More", with a count. Never hide the main action or a problem.
+- **Plans and timelines:** a 4 px gap between neighbours; names upright and
+  whole. Too narrow for its name? Put the name above, beside or in the row
+  below, never sideways or cut to "Sandwi...". The next step and its button
+  stay in the first view.
 - **Never open on a dialog.** Show the product first; ask who someone is, or
   for permission, at the first action that needs it.
 - Bring it to the moment: boarding pass on the day, "gate changed" when it

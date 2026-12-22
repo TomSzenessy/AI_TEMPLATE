@@ -48,7 +48,7 @@ function inspect(phone) {
     return el.tagName.toLowerCase() + (el.id ? '#' + el.id : cls) + (text ? ` "${text}"` : '');
   };
   const style = el => getComputedStyle(el), px = v => parseFloat(v) || 0;
-  const modal = [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].filter(el => el.checkVisibility({ visibilityProperty: true })).pop(); // what lies behind it is out of reach
+  const modal = window.lookModal(); // what lies behind it is out of reach
   const shown = el => { if (modal && !modal.contains(el)) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
   const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg svg') && shown(el));
   const html = all.filter(el => el instanceof HTMLElement);
@@ -152,7 +152,7 @@ function inspect(phone) {
   }
 
   // Taste signals
-  const fold = el => el.getBoundingClientRect().top < innerHeight, count = list => { const m = new Map(); list.forEach(v => m.set(v, (m.get(v) || 0) + 1)); return m; };
+  const fold = el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, count = list => { const m = new Map(); list.forEach(v => m.set(v, (m.get(v) || 0) + 1)); return m; };
   const plain = texts.filter(t => t.el instanceof HTMLElement);
   const sizes = count(plain.map(t => Math.round(t.size)));
   if (sizes.size > 7) add('LOOK', 'too many type sizes', null, `${[...sizes.keys()].sort((a, b) => a - b).join(', ')}px: snap to the scale, 7 at most`);
@@ -194,6 +194,10 @@ function inspect(phone) {
   const gaps = count(html.flatMap(el => { const s = style(el); return [s.rowGap, s.columnGap, s.paddingTop, s.paddingLeft, s.marginTop, s.marginBottom].map(px).filter(v => v >= 6 && v <= 128 && Number.isInteger(v)); }));
   const total = [...gaps.values()].reduce((a, b) => a + b, 0), off = [...gaps].filter(([v]) => v % 2 || (v > 20 && v % 4)), stray = off.reduce((a, [, n]) => a + n, 0);
   if (total > 20 && stray / total > .15) add('LOOK', 'uneven spacing', null, `${Math.round(stray / total * 100)}% of gaps are off the 4px scale (${off.slice(0, 6).map(([v]) => v).join(', ')}px)`);
+  const sideways = plain.filter(t => /vertical|sideways/.test(style(t.el).writingMode) || (t.data.length > 3 && t.seen[0]?.height > t.seen[0]?.width * 2 && t.seen[0].height > t.size * 2.5));
+  if (sideways.length > 1) add('LOOK', 'sideways text', sideways[0].el, `${sideways.length} labels are turned on their side: put the name above, beside or below its shape`);
+  const short = html.filter(el => style(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 2);
+  if (short.length > 1) add('LOOK', 'shortened names', short[0], `${short.length} names end in "...": give them room, two lines, or a place outside the shape`);
   const caps = html.filter(el => style(el).textTransform === 'uppercase' && el.textContent.trim().length > 3 && !el.closest('button') && [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
   if (caps.length > 2) add('LOOK', 'small caps labels', caps[0], `${caps.length} uppercase labels: a generator habit; most can go`);
   if (html.some(el => /text/.test(style(el).webkitBackgroundClip) && style(el).backgroundImage !== 'none')) add('LOOK', 'gradient text', null, 'use weight or size for emphasis');
@@ -218,11 +222,11 @@ function inspect(phone) {
   // Text samples for the pixel contrast check
   const typed = html.filter(el => el.matches('input, textarea, select') && !/checkbox|radio|range|color|file|hidden/.test(el.type) && (el.value || el.placeholder)).map(el => {
     const s = style(el), b = el.getBoundingClientRect(), hint = !el.value && el.placeholder, r = clip(el, { left: b.left + px(s.paddingLeft), right: b.right - px(s.paddingRight), top: b.top + b.height * .3, bottom: b.bottom - b.height * .3, height: b.height * .4 });
-    return { el, rects: [r], seen: r.width > 2 && r.height > 2 ? [r] : [], size: px(s.fontSize), ink: hint ? getComputedStyle(el, '::placeholder') : s };
+    return { el, rects: [r], seen: r.width > 2 && r.height > 2 ? [r] : [], size: px(s.fontSize), hint: !!hint, ink: hint ? getComputedStyle(el, '::placeholder') : s };
   });
   const samples = texts.concat(typed).filter(t => t.seen.length && !t.el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"]') && !fixed.some(f => !f.contains(t.el) && t.rects.some(r => { const b = f.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right; }))).map(t => {
     const s = t.ink || style(t.el), colour = rgba(t.el instanceof SVGElement ? s.fill : s.webkitTextFillColor || s.color);
-    let opacity = t.ink && t.ink !== style(t.el) ? parseFloat(t.ink.opacity) || 1 : 1; for (let e = t.el; e; e = e.parentElement) opacity *= parseFloat(style(e).opacity);
+    let opacity = t.hint ? parseFloat(t.ink.opacity) : 1; for (let e = t.el; e; e = e.parentElement) opacity *= parseFloat(style(e).opacity);
     const large = t.size >= 24 || (t.size >= 18.66 && Number(s.fontWeight) >= 700);
     return { where: name(t.el), colour, alpha: colour[3] * opacity, need: large ? 3 : 4.5, rects: t.seen.slice(0, 4).map(r => [r.left + scrollX, r.top + scrollY, r.width, r.height]) };
   });
@@ -264,6 +268,11 @@ async function run() {
   const lab = await browser.newPage();
   // Remembers who listens, so "nothing happened" can be told apart from "nobody is home".
   const listen = () => {
+    // The dialog that really blocks the page. A closed drawer often stays in the DOM, transparent or parked off screen.
+    window.lookModal = () => [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].filter(e => {
+      const r = e.getBoundingClientRect(), w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      return e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && w > 40 && h > 40;
+    }).pop();
     const heard = window.lookHeard = { targets: new WeakSet(), routes: false }, add = EventTarget.prototype.addEventListener;
     EventTarget.prototype.addEventListener = function (type, ...rest) {
       if (/^(click|pointer|mouse|touch)/.test(type)) heard.targets.add(this);
@@ -277,10 +286,10 @@ async function run() {
     page.on('dialog', d => d.dismiss().catch(() => {}));
     // Escape, else its first button: the page behind an opening dialog is inspected too.
     page.past = async () => {
-      const open = () => page.evaluate(() => [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].some(e => e.checkVisibility({ visibilityProperty: true })));
+      const open = () => page.evaluate(() => !!window.lookModal());
       if (!(await open())) return false;
       await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-      if (await open()) { await page.locator('dialog:modal button, [aria-modal="true"] button').first().click({ timeout: 800 }).catch(() => {}); await page.waitForTimeout(400); }
+      if (await open()) { await page.evaluate(() => window.lookModal().querySelector('button')?.click()); await page.waitForTimeout(400); }
       return !(await open());
     };
     page.go = async (settle = 700) => { await page.goto(url, { waitUntil: 'load' }); await page.waitForTimeout(settle); };
@@ -349,7 +358,7 @@ async function run() {
     }
     note('keyboard', [...lost].map(where => ({ level: 'FAIL', rule: 'invisible focus', where, detail: 'nothing changes on Tab: add :focus-visible { outline: 2px solid; outline-offset: 2px }' })));
 
-    const picks = await use.evaluate(() => { const modal = [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].filter(e => e.checkVisibility({ visibilityProperty: true })).pop(); return [...document.querySelectorAll('button, [role=button], [role=tab], [role=switch], summary, input[type=submit]')].map((e, i) => { e.dataset.lookId = i; const s = e.closest('[aria-pressed="true"], [aria-selected="true"], [aria-current], [aria-checked="true"]'); return { i, ok: (!modal || modal.contains(e)) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && !s, text: (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 36) }; }).filter(e => e.ok).slice(0, 30); });
+    const picks = await use.evaluate(() => { const modal = window.lookModal(); return [...document.querySelectorAll('button, [role=button], [role=tab], [role=switch], summary, input[type=submit]')].map((e, i) => { e.dataset.lookId = i; const s = e.closest('[aria-pressed="true"], [aria-selected="true"], [aria-current], [aria-checked="true"]'); return { i, ok: (!modal || modal.contains(e)) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && !s, text: (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 36) }; }).filter(e => e.ok).slice(0, 30); });
     const numb = [];
     for (const { i, text } of picks.slice(0, 14)) {
       const el = use.locator(`[data-look-id="${i}"]`), face = () => el.evaluate(e => [e.parentElement, e, ...e.querySelectorAll('*')].slice(0, 12).map(n => { const s = getComputedStyle(n); return s.backgroundColor + s.color + s.boxShadow + s.transform + s.translate + s.scale + s.filter + s.opacity + s.textDecorationLine; }).join());

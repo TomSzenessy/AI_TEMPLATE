@@ -51,7 +51,10 @@ moments at once.
 1. **Task:** the main job gets faster or clearer. Decoration fails here.
 2. **Swap:** put a competitor's name on it. Still fits? Too generic.
 3. **Retell:** a user could describe it in one sentence.
-4. **Range:** it survives one item, a hundred, none, bad data, 390 px, dark
+4. **Facts:** the two or three facts people came for (price, time, place,
+   how much is left) are *in* it, large. Art on top and the facts in one faint
+   line below is decoration that costs space.
+5. **Range:** it survives one item, a hundred, none, bad data, 390 px, dark
    mode, a keyboard and a screen reader (a real list or table underneath).
 
 Draw it badly three ways first: three quick SVG sketches of different

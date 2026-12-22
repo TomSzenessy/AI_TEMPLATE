@@ -29,12 +29,13 @@ ODD = CLEAN.replace("<title>", """<meta http-equiv="Content-Security-Policy" con
 <p><label style="padding:12px;display:inline-flex"><input type="checkbox" role="switch"> Alerts</label> <a href="#/orders">Orders</a> <a id="50%off" href="#50%off">Half price</a></p></body>""")
 BROKEN = HEAD + """
 body{margin:0;font:16px/1.5 sans-serif;color:#111}.pale{color:#bbb}.wide{width:900px}
-button{font:inherit;padding:0;border:0;background:none}button:focus{outline:none}.ghost:focus{outline:2px solid #fff}input::placeholder{color:#ccc}
+button{font:inherit;padding:0;border:0;background:none}button:focus{outline:none}.up{writing-mode:vertical-rl}.cut{width:30px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ghost:focus{outline:2px solid #fff}input::placeholder{color:#ccc}
 .pic{position:relative}.pic i{position:absolute;inset:0;background:linear-gradient(#fff,#eee)}.pic b{position:relative;color:#fff}
 .clip{overflow:hidden;margin:0 40px}.clip b{margin-left:-24px}
 .spin{width:20px;height:20px;background:red;animation:s 1s linear infinite}@keyframes s{to{rotate:1turn}}
 </style></head><body><h1>Title</h1><p class="pale">Pale words</p><div class="wide">Wide</div>
-<div class="pic"><i></i><b>Over a picture</b></div><div class="spin"></div><div class="clip"><b>Sliced away</b></div><div data-slot>left over</div>
+<div class="pic"><i></i><b>Over a picture</b></div><div class="spin"></div><div class="clip"><b>Sliced away</b></div>
+<p class="up">Croissant</p><p class="up">Baguette</p><p class="cut">Sandwich loaf</p><p class="cut">Cinnamon bun</p><div data-slot>left over</div>
 <button type="button" style="margin-top:1200px">Nothing</button><button type="button"><svg width="10" height="10"></svg></button>
 <button type="button" class="ghost" onclick="this.remove()">White ring</button><input placeholder="Email"><a href="#nowhere">Lost</a><img src="missing.png"></body></html>"""
 
@@ -67,6 +68,7 @@ class LookTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertLessEqual({"contrast", "sideways scroll", "invisible focus", "motion ignored", "empty slot", "dead control",
                               "no name", "text at the edge", "dead link", "image without alt", "small target", "input under 16px", "cut-off text"}, rules)
+        self.assertLessEqual({"sideways text", "shortened names"}, {f["rule"] for f in findings if f["level"] == "LOOK"})
         pale = {f["where"] for f in findings if f["rule"] == "contrast"}
         self.assertTrue(any("Over a picture" in where for where in pale), "text over a gradient must be measured from pixels")
         self.assertTrue(any(where.startswith("input") for where in pale), "a pale placeholder is text too")
@@ -78,6 +80,12 @@ class LookTests(unittest.TestCase):
         found = {(f["rule"], f["where"]) for f in inspect(page)[1]}
         self.assertIn("opens on a dialog", {rule for rule, _ in found})
         self.assertIn(("contrast", 'p "Behind the dialog"'), found)
+
+    def test_a_closed_drawer_does_not_hide_the_page_from_the_inspector(self) -> None:
+        for closed in ("transform:translateX(100%)", "opacity:0"):
+            drawer = f'<p style="color:#ccc">Pale words</p><div role="dialog" aria-modal="true" style="position:fixed;inset:0 0 0 auto;width:300px;{closed}">Menu</div></body>'
+            with self.subTest(closed=closed):
+                self.assertIn("contrast", {f["rule"] for f in inspect(CLEAN.replace("</body>", drawer))[1] if f["level"] == "FAIL"})
 
     def test_correct_but_unusual_pages_do_not_fail(self) -> None:
         code, findings, error = inspect(ODD)
