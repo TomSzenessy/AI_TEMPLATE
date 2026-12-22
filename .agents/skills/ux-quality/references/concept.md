@@ -11,8 +11,8 @@ If everything is special, nothing stands out and people have to learn the app.
 ## 1. Name the job
 
 Write one line: **who** is **where**, holding **what**, trying to **do what**
-in the next minute. "Head baker, 3 a.m., floury hands, needs to know what goes
-in which oven next." Every later choice answers to this line.
+in the next minute. "Lift engineer, on a car roof, one glove off, needs to know
+which door lock failed last." Every later choice answers to this line.
 
 ## 2. Leave the obvious behind
 
@@ -72,9 +72,9 @@ field), *flood* (`.flood`, the accent itself, bright) or *paper* (bare page,
 huge type, ink). Full-bleed, cropped by an edge, headline set into it. Do not
 drift back to a dark band with the headline top left because it feels safe:
 that is this kit's own cliche. Let the composition place the headline. A line chart inside a white rounded
-card is a widget, not a signature. If the obvious data (a tide, a route, a
+card is a widget, not a signature. If the obvious data (a level, a route, a
 schedule) must be shown, show it *as the dealt thing at that scale*: the
-beach itself with the water where it will stand at 11:40, not a sine curve.
+thing itself in its state right now, not a chart of that state.
 
 Everything near it goes quiet: one accent, no second illustration style, no
 competing motion. On a band one other hue from the same world, `pop`,

@@ -28,10 +28,10 @@ right: `const { el, edge, curve, tone, scatter, box, grain, tween } = Draw;`
 
 | To show | Build it from |
 |---|---|
-| Level, amount, tide, stock, budget | `edge()` as the surface, `curve(points, height)` as the body, 4 tonal layers offset in phase, a ruler of ticks at the side; `tween` the level |
+| Level, amount, stock, budget | `edge()` as the surface, `curve(points, height)` as the body, 4 tonal layers offset in phase, a ruler of ticks at the side; `tween` the level |
 | Place, journey, height | 6 `edge()` ridges from pale to deep, route as one accent line, marks by `scatter()` |
 | Time of day, shift, season | sky or ground colour mixed by the hour, one `tick` per unit on a line or `polar()` dial, now as the only accent |
-| Things in slots: ovens, lockers, shelves, rooms | `box()` in isometric, or a front view at true proportions; light on = occupied |
+| Things in slots: lockers, shelves, rooms | `box()` in isometric, or a front view at true proportions; light on = occupied |
 | People, seats, orders | one mark each on `scatter()` or a jittered grid; colour = state, size = amount |
 | Growth, age, quality | concentric `blob()` rings, one per period, thickness = value |
 | Parts of a whole | the real object cut into true shares, not a pie |

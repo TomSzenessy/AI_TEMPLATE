@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Deal three design directions that a model would not have picked by habit. Standard library only.
 
-    python3 deal.py --name "Night Bakery" --kind tool \\
-        --things "oven door, flour, delivery van, rye crust, timer bell, dough skin, peel, oven log, cooling rack, van queue" \\
-        --colours "crust #8a4b1f, oven glow #ff7a1a, steel #6f7c85, rye #4a3527, night window #1c2a44"
+    python3 deal.py --name "Tile Works" --kind tool \\
+        --things "wall, tile, grout, chipped corner, spacer cross, wet saw, chalk line, glaze run, thumb test, offcut box" \\
+        --colours "terracotta #b5532c, cobalt glaze #1f4fa3, copper green #2f8f6b, saw orange #ff7a1a, chalk blue #5b8fd6"
 
 The first ideas are the ones every similar product already uses. So you list things
 and colours from the product's own world, this script discards the first few, and deals

@@ -39,7 +39,7 @@ Prefer optimistic updates; on failure, put it back and say so.
 ## The worst moment is the best chance
 
 Find the scariest failure in the product (payment stops halfway, recording
-lost, oven dies at 4 a.m.) and design that screen *first after* the signature:
+lost, printer dies mid-shift) and design that screen *first after* the signature:
 
 - Lead with the user's worry, not the system's: "You were not charged."
 - What is safe, what to do now, a person or path if that fails.
