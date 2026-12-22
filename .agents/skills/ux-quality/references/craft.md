@@ -51,6 +51,9 @@ Change two of them at once, by a lot. 16 beside 18 px is a mistake; 16 beside
 - To be bold, commit: one full-bleed `band` in a deep colour beats ten small
   coloured pieces. Fields, options and buttons inside it re-colour themselves;
   `.btn.primary` turns `pop`. Do not write your own band buttons.
+- Text on a filled status or pop shape: `--color-band` on a band,
+  `--color-surface` on the page. Never fixed white; the fill changes with the
+  scheme.
 - **Dark mode is its own design:** no pure inversions. Higher = lighter,
   shadows almost vanish, large fills lose saturation, chips are dim with
   bright text. Photos drop to about 90% brightness.

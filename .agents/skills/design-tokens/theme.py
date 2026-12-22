@@ -57,6 +57,7 @@ VOICES = {
 CHART = {"blue": (255, .17, .62), "green": (150, .16, .68), "orange": (58, .16, .74), "purple": (305, .18, .62),
          "teal": (195, .11, .66), "pink": (0, .19, .66), "indigo": (278, .18, .55), "yellow": (92, .16, .84),
          "mint": (170, .12, .76), "red": (25, .20, .62), "cyan": (225, .13, .70), "brown": (60, .07, .56), "gray": (0, 0, .65)}
+STATUS = {"danger": (27, .19), "success": (150, .14), "warning": (62, .13)}  # hue, chroma
 
 
 def _to_oklab(value):
@@ -142,22 +143,31 @@ def scheme(accent, ground, dark, pop=None):
     colour["accent-hover"] = oklch(min(0.98, max(0.1, fill_l + (-0.05 if on == "#ffffff" else 0.05))), base_c, hue)
     colour["accent-soft"] = oklch(0.32 if dark else 0.93, min(base_c * 0.35, 0.05), hue)
     colour["accent-text"] = solve(0.72 if dark else min(base_l, 0.6), base_c, hue, [*tiers, colour["accent-soft"]], AA, toward)
-    for name, h, c in (("danger", 27, 0.19), ("success", 150, 0.14), ("warning", 62, 0.13)):
+    for name, (h, c) in STATUS.items():
         soft = oklch(0.31 if dark else 0.94, 0.045, h)
         colour[name + "-soft"] = soft
         colour[name] = solve(0.72 if dark else 0.58, c, h, [*tiers, soft], AA, toward)
     colour["focus"] = solve(0.72 if dark else min(base_l, 0.62), base_c, hue, tiers, UI, toward)
-    # A committed full-bleed band (hero, footer, active session): deep accent, always readable.
-    colour["band"] = oklch(0.27 if dark else 0.31, min(base_c, 0.1), hue)
-    colour["band-raised"] = oklch(0.37 if dark else 0.41, min(base_c, 0.1), hue)  # controls and selected rows on it
-    colour["on-band"] = oklch(0.97, 0.0 if grey else 0.012, hue)
-    colour["on-band-muted"] = solve(0.76, 0.0 if grey else 0.04, hue, [colour["band"], colour["band-raised"]], AA, 0.004)
-    # The one bright thing on the band: main action and the mark that matters. Without a second colour, a light accent.
-    pop_l, pop_c, pop_hue = to_oklch(pop) if pop else (0.84, base_c, hue)
-    kept = norm_hex(pop) if pop else ""
-    colour["pop"] = kept if kept and ratio(kept, colour["band"]) >= AA else solve(pop_l, pop_c, pop_hue, [colour["band"]], AA, 0.004)
-    colour["pop-hover"] = oklch(min(0.98, to_oklch(colour["pop"])[0] + 0.05), pop_c, pop_hue)
-    colour["on-pop"] = oklch(0.2, min(pop_c, 0.03), pop_hue)
+    # A committed full-bleed band (hero, footer, active session) with one bright thing on it, the pop: the main
+    # action and the mark that matters. The darker colour makes the band and the lighter one pops, whichever is
+    # the accent, because a light yellow or orange pressed into a dark band turns to mud.
+    deep, bright = accent, pop
+    if pop and to_oklch(pop)[0] < base_l:
+        deep, bright = pop, accent
+    _, deep_c, deep_h = to_oklch(deep)
+    band_c = min(deep_c, 0.05 if 65 <= deep_h <= 125 else 0.1)  # olive only in a whisper
+    paper = 0.0 if deep_c < 0.03 else 0.012
+    colour["band"] = oklch(0.27 if dark else 0.31, band_c, deep_h)
+    colour["band-raised"] = oklch(0.37 if dark else 0.41, band_c, deep_h)  # controls and selected rows on it
+    colour["on-band"] = oklch(0.97, paper, deep_h)
+    colour["on-band-muted"] = solve(0.76, paper * 3, deep_h, [colour["band"], colour["band-raised"]], AA, 0.004)
+    for name, (h, c) in STATUS.items():
+        colour["on-band-" + name] = solve(0.72, c, h, [colour["band"], colour["band-raised"]], AA, 0.004)
+    pop_l, pop_c, pop_h = to_oklch(bright) if bright else (0.84, base_c, hue)
+    kept = norm_hex(bright) if bright else ""
+    colour["pop"] = kept if kept and ratio(kept, colour["band"]) >= AA else solve(pop_l, pop_c, pop_h, [colour["band"]], AA, 0.004)
+    colour["pop-hover"] = oklch(min(0.98, to_oklch(colour["pop"])[0] + 0.05), pop_c, pop_h)
+    colour["on-pop"] = oklch(0.2, min(pop_c, 0.03), pop_h)
     colour["chart"] = {name: oklch(min(0.86, l + 0.07) if dark else l, c, h) for name, (h, c, l) in CHART.items()}
     return colour
 
@@ -170,6 +180,7 @@ def pairs():
     rows += [["on-accent", "accent"], ["on-accent", "accent-hover"], ["on-band", "band"], ["on-band-muted", "band"],
              ["on-band", "band-raised"], ["on-band-muted", "band-raised"],
              ["pop", "band"], ["on-pop", "pop"], ["on-pop", "pop-hover"]]
+    rows += [["on-band-" + name, tier] for name in STATUS for tier in ("band", "band-raised")]
     rows += [[role + "-text" if role == "accent" else role, role + "-soft"]
              for role in ("accent", "danger", "success", "warning")]
     return rows + [["dark-" + a, "dark-" + b, *rest] for a, b, *rest in rows]
@@ -270,7 +281,7 @@ def main(argv=None):
     source = new.add_mutually_exclusive_group(required=True)
     source.add_argument("--accent", help="hex colour taken from the product's own world")
     source.add_argument("--house", action="store_true", help="copy the template's Apple-neutral tokens")
-    new.add_argument("--pop", help="second colour from the same world, for the one bright thing on the dark band")
+    new.add_argument("--pop", help="second colour from the same world; the darker of the two makes the band, the lighter one pops on it")
     for flag, table, default in (("ground", GROUNDS, "neutral"), ("voice", VOICES, "system"), ("shape", SHAPES, "soft"),
                                  ("scale", RATIOS, "strong"), ("density", DENSITY, "regular"), ("depth", DEPTH, "soft"),
                                  ("motion", MOTION, "smooth")):

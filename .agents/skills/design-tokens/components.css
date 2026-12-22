@@ -87,6 +87,8 @@
     --color-surface-3: var(--color-band-raised);
     --color-accent-soft: var(--color-on-band); --color-accent-text: var(--color-band); /* selected = inverted */
     --color-focus: var(--color-pop);
+    --color-danger: var(--color-on-band-danger); --color-success: var(--color-on-band-success); --color-warning: var(--color-on-band-warning);
+    --color-danger-soft: var(--color-band-raised); --color-success-soft: var(--color-band-raised); --color-warning-soft: var(--color-band-raised);
   }
   .band :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) .muted { color: inherit; }
   .band .btn.primary { background: var(--color-pop); color: var(--color-on-pop); }

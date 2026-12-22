@@ -157,11 +157,11 @@ function inspect(phone) {
   }
   for (const el of html.filter(e => e.matches('p') && e.textContent.trim().split(/\s+/).length > 45).slice(0, 2)) add('LOOK', 'wall of text', el, 'show it, cut it, or fold it behind "More"');
   const buttons = html.filter(el => el.matches('button, a, [role=button]') && fold(el) && !el.closest('dialog:not([open])'));
-  const loud = buttons.filter(el => vivid(rgba(style(el).backgroundColor)) && el.getBoundingClientRect().width > 60);
-  if (loud.length > 1 && new Set(loud.map(el => style(el).backgroundColor)).size < loud.length + 1 && loud.filter(el => style(el).backgroundColor === style(loud[0]).backgroundColor).length > 1) add('LOOK', 'competing primaries', loud[1], `${loud.length} filled accent buttons in the first view: keep one loud, quiet the rest`);
   const light = c => c.slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], .05);
   const ground = el => { for (let e = el.parentElement; e; e = e.parentElement) { const c = rgba(style(e).backgroundColor); if (c[3] > .6) return c; } return [255, 255, 255, 1]; };
   const lift = el => { const b = ground(el), c = rgba(style(el).backgroundColor), a = light(c.map((v, i) => i < 3 ? v * c[3] + b[i] * (1 - c[3]) : 1)), g = light(b); return Math.max(a, g) / Math.min(a, g); };
+  const loud = buttons.filter(el => vivid(rgba(style(el).backgroundColor)) && el.getBoundingClientRect().width > 60 && lift(el) > 2);
+  if (loud.length > 1 && new Set(loud.map(el => style(el).backgroundColor)).size < loud.length + 1 && loud.filter(el => style(el).backgroundColor === style(loud[0]).backgroundColor).length > 1) add('LOOK', 'competing primaries', loud[1], `${loud.length} filled accent buttons in the first view: keep one loud, quiet the rest`);
   const filled = buttons.filter(el => rgba(style(el).backgroundColor)[3] > .05 && el.getBoundingClientRect().width > 60 && !el.matches('[aria-pressed], [role=tab], [aria-current], :disabled'));
   if (filled.length > 1 && !loud.length && filled.every(el => lift(el) < 2.5)) add('LOOK', 'no main action', filled[0], `${filled.length} equally quiet buttons in the first view: fill the main one (.btn.primary; inside .band it turns the pop colour)`);
   if (!buttons.length && !controls.some(fold)) add('LOOK', 'no action', null, 'nothing to do in the first view');

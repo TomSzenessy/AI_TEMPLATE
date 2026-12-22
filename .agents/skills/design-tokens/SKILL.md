@@ -34,7 +34,7 @@ python3 .agents/skills/ux-quality/check_tells.py $D/tokens.json   # default AI f
 
 `theme.py` solves every text colour against every ground it can sit on, in both
 schemes, so start there instead of picking hex values by hand. Its choices are
-`--ground neutral|tinted|drenched`, `--pop` (a second hue for the dark band), `--voice`, `--shape`, `--scale`,
+`--ground neutral|tinted|drenched`, `--pop` (a second hue; the darker of the two becomes the band), `--voice`, `--shape`, `--scale`,
 `--density`, `--depth` and `--motion` (`theme.py new -h`); `--fonts` self-hosts the
 voice's open fonts, pinned by hash. For a new product,
 `ux-quality`'s `deal.py` proposes three sets.
@@ -72,7 +72,7 @@ already picked, passed to `theme.py`. When the brief is silent, a utility takes
 - **Colour roles**, not colours: bg, surface tiers (surface, surface-2,
   surface-3), text, text-muted, accent, accent-hover, accent-text, accent-soft,
   on-accent, danger, success, warning (each with a `-soft` tint), focus, a
-  full-bleed `band` with band-raised, on-band and on-band-muted, one bright `pop` for it (on-pop, pop-hover), a `chart` set for graphs and legends, and a `dark`
+  full-bleed `band` with band-raised, on-band, on-band-muted and on-band status colours, one bright `pop` for it (on-pop, pop-hover), a `chart` set for graphs and legends, and a `dark`
   group with the same roles. Original mode has no `border` role: separate with
   tiers, shadow and gap. Reference mode adds `border` or `border-input` only
   when the reference product really has them. Count the greys the app uses.

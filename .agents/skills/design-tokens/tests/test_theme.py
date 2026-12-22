@@ -35,7 +35,10 @@ class Theme(unittest.TestCase):
             tokens = theme.build(theme.oklch(.5, .15, hue), pop=theme.oklch(light, .15, other))
             with self.subTest(accent=hue, pop=other, light=light):
                 self.assertEqual(theme.failures(tokens), [])
-        self.assertEqual(theme.build("#0f766e", pop="#ffb224")["color"]["pop"], "#ffb224")
+        for pair in (("#0f766e", "#ffb224"), ("#ffb224", "#0f766e")):  # the darker one is always the band
+            colour = theme.build(pair[0], pop=pair[1])["color"]
+            self.assertEqual((colour["accent"], colour["pop"]), (pair[0], "#ffb224"))
+            self.assertLess(abs(theme.to_oklch(colour["band"])[2] - theme.to_oklch("#0f766e")[2]), 12)
 
     def test_accent_is_kept_when_text_already_reads_on_it(self):
         self.assertEqual(theme.build("#0f766e")["color"]["accent"], "#0f766e")
