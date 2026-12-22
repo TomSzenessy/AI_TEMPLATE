@@ -13,6 +13,9 @@ composition and the concept.
   behind "More", with a count. Never hide the main action or a problem.
 - Bring it to the moment: boarding pass on the day, "gate changed" when it
   changes. Prefill what you know; ask only what you cannot know.
+- Anything with time **opens on now**, scrolled there, with the past quiet and
+  the next free slot or problem in view. Never at 06:00 because the list
+  starts there.
 - A selection, filter, tab or open item lives in the URL.
 
 | Screen | Question it answers in five seconds | Usual failure | Do instead |

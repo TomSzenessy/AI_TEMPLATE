@@ -78,8 +78,19 @@
 
   /* Surface. Never put one inside another: group with space instead. */
   .card { background: var(--color-surface); border-radius: var(--radius-md); padding: var(--space-5); box-shadow: var(--shadow-rest); }
-  .band { background: var(--color-band); color: var(--color-on-band); }
-  .band .muted { color: var(--color-on-band-muted); }
+  /* Everything inside a band is re-coloured for it, so fields, options, buttons and focus rings work there unchanged. */
+  .band {
+    background: var(--color-band); color: var(--color-on-band);
+    --color-bg: var(--color-band); --color-text: var(--color-on-band); --color-text-muted: var(--color-on-band-muted);
+    --color-surface: color-mix(in oklab, var(--color-band), var(--color-band-raised) 40%);
+    --color-surface-2: color-mix(in oklab, var(--color-band), var(--color-band-raised) 70%);
+    --color-surface-3: var(--color-band-raised);
+    --color-accent-soft: var(--color-on-band); --color-accent-text: var(--color-band); /* selected = inverted */
+    --color-focus: var(--color-pop);
+  }
+  .band :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) .muted { color: inherit; }
+  .band .btn.primary { background: var(--color-pop); color: var(--color-on-pop); }
+  @media (hover: hover) and (pointer: fine) { .band .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-pop-hover); } }
   .band a:not(.btn) { color: inherit; }
 
   /* Pickable card or row: a real <button> or <label> with a radio inside. Selected = tint, never an outline. */
@@ -110,7 +121,9 @@
 
   /* Navigation: .tabs is the phone bar (3 to 5 items), .side the desktop column. Mark the current one with aria-current="page". */
   .tabs { position: fixed; z-index: 20; inset: auto 12px max(12px, env(safe-area-inset-bottom)); display: flex; gap: 4px; padding: 6px; border-radius: calc(var(--radius-md) + 6px); background: var(--color-surface); box-shadow: var(--shadow-lift); }
-  .tabs > * { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 6px 4px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-muted); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .tabs > * { flex: 1; display: grid; place-content: center; justify-items: center; gap: 2px; min-height: 48px; padding: 6px 4px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-muted); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  /* On a wide screen the same bar sits in the page flow; most apps then prefer .side. */
+  @media (min-width: 900px) { .tabs { position: static; width: fit-content; box-shadow: none; } .tabs > * { grid-auto-flow: column; align-items: center; gap: 8px; padding-inline: 20px; font-size: var(--text-sm); } }
   .side { display: grid; gap: 2px; align-content: start; }
   .side > a, .side > button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); font-weight: 600; text-decoration: none; cursor: pointer; }
   :is(.tabs, .side) > :is(a, button):hover { background: var(--color-surface-2); color: var(--color-text); }

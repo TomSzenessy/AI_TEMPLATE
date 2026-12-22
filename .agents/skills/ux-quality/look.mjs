@@ -108,6 +108,24 @@ function inspect(phone) {
   }
   const fixed = html.filter(el => /fixed|sticky/.test(style(el).position));
   const free = texts.filter(t => !t.el.closest('[aria-hidden="true"]') && !fixed.some(f => f.contains(t.el)));
+  const scrolls = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (/auto|scroll|hidden|clip/.test(style(e).overflowX)) return true; return false; };
+  const jammed = free.filter(t => t.el instanceof HTMLElement && t.size < 60 && t.rects.some(r => r.left < 8 && r.right > 0 || r.right > innerWidth - 6 && r.left < innerWidth) && !scrolls(t.el));
+  if (jammed.length) add('FAIL', 'text at the edge', jammed[0].el, `${jammed.length} pieces touch the side of the window: give the page side padding of 16px or more`);
+  // Text sliced by a box that hides its overflow. Cut on the left it can never be reached; on the right it may be a peeking card.
+  const sliced = texts.filter(t => t.size < 60).map(t => {
+    for (let e = t.el; e && e !== document.body; e = e.parentElement) {
+      const s = style(e), box = e.getBoundingClientRect();
+      if (s.overflowX === 'visible' || s.textOverflow === 'ellipsis') continue;
+      const side = t.rects.some(r => r.left < box.left - 3 && r.right > box.left + 2) && e.scrollLeft < 1 ? 'left'
+        : /hidden|clip/.test(s.overflowX) && t.rects.some(r => r.right > box.right + 3 && r.left < box.right - 2) ? 'right' : '';
+      if (side) return { ...t, side };
+      if (/auto|scroll/.test(s.overflowX)) return null;
+    }
+  }).filter(Boolean);
+  for (const side of ['left', 'right']) {
+    const hit = sliced.find(t => t.side === side);
+    if (hit) add(side === 'left' ? 'FAIL' : 'LOOK', 'cut-off text', hit.el, `"${hit.data.slice(0, 20)}" is sliced on the ${side} by a box that hides its overflow`);
+  }
   let clashes = 0;
   for (let i = 0; i < free.length && clashes < 4; i++) for (let j = i + 1; j < Math.min(free.length, i + 60); j++) {
     const hit = free[i].rects.some(a => free[j].rects.some(b => {
@@ -141,6 +159,11 @@ function inspect(phone) {
   const buttons = html.filter(el => el.matches('button, a, [role=button]') && fold(el) && !el.closest('dialog:not([open])'));
   const loud = buttons.filter(el => vivid(rgba(style(el).backgroundColor)) && el.getBoundingClientRect().width > 60);
   if (loud.length > 1 && new Set(loud.map(el => style(el).backgroundColor)).size < loud.length + 1 && loud.filter(el => style(el).backgroundColor === style(loud[0]).backgroundColor).length > 1) add('LOOK', 'competing primaries', loud[1], `${loud.length} filled accent buttons in the first view: keep one loud, quiet the rest`);
+  const light = c => c.slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], .05);
+  const ground = el => { for (let e = el.parentElement; e; e = e.parentElement) { const c = rgba(style(e).backgroundColor); if (c[3] > .6) return c; } return [255, 255, 255, 1]; };
+  const lift = el => { const b = ground(el), c = rgba(style(el).backgroundColor), a = light(c.map((v, i) => i < 3 ? v * c[3] + b[i] * (1 - c[3]) : 1)), g = light(b); return Math.max(a, g) / Math.min(a, g); };
+  const filled = buttons.filter(el => rgba(style(el).backgroundColor)[3] > .05 && el.getBoundingClientRect().width > 60 && !el.matches('[aria-pressed], [role=tab], [aria-current], :disabled'));
+  if (filled.length > 1 && !loud.length && filled.every(el => lift(el) < 2.5)) add('LOOK', 'no main action', filled[0], `${filled.length} equally quiet buttons in the first view: fill the main one (.btn.primary; inside .band it turns the pop colour)`);
   if (!buttons.length && !controls.some(fold)) add('LOOK', 'no action', null, 'nothing to do in the first view');
   const edges = html.filter(el => { const s = style(el); return !el.matches('input[type=checkbox], input[type=radio]') && ['Top', 'Right', 'Bottom', 'Left'].some(k => px(s[`border${k}Width`]) > 0 && s[`border${k}Style`] !== 'none' && rgba(s[`border${k}Color`])[3] > .02); });
   if (edges.length) add('LOOK', 'borders', edges[0], `${edges.length} elements draw an edge: separate with space or a surface tier (house rule)`);

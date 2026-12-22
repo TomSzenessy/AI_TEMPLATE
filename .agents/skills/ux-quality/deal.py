@@ -12,6 +12,7 @@ Same input, same deal; --round 2 deals again.
 """
 
 import argparse
+import colorsys
 import hashlib
 import random
 import re
@@ -70,11 +71,27 @@ def parse_colours(value):
     return out
 
 
+def rgb(colour):
+    value = colour[1].lstrip("#")
+    return [int(c * 2, 16) for c in value] if len(value) == 3 else [int(value[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def pop_for(accent, vivid):
+    """The brightest colour from the same world that is clearly another hue, or None."""
+    def hue(colour):
+        return colorsys.rgb_to_hsv(*(c / 255 for c in rgb(colour)))[0] * 360
+
+    def apart(colour):
+        gap = abs(hue(colour) - hue(accent)) % 360
+        return min(gap, 360 - gap)
+
+    others = [colour for colour in vivid if apart(colour) >= 35]
+    return max(others, key=lambda c: min(apart(c), 90) * (max(rgb(c)) - min(rgb(c))), default=None)
+
+
 def strong(colour):
     """An accent has to be findable: greys, blacks and whites are grounds, not accents."""
-    value = colour[1].lstrip("#")
-    channels = [int(c * 2, 16) for c in value] if len(value) == 3 else [int(value[i:i + 2], 16) for i in (0, 2, 4)]
-    return max(channels) - min(channels) >= 48
+    return max(rgb(colour)) - min(rgb(colour)) >= 48
 
 
 def deal(name, kind, things, colours, brand=None, round_=1):
@@ -97,7 +114,7 @@ def deal(name, kind, things, colours, brand=None, round_=1):
     accents = [("brand", brand)] * 3 if brand else three(vivid[SKIP_COLOURS:])
     columns = {"composition": three(COMPOSITIONS[kind]), "voice": three(VOICES), "shape": three(SHAPES),
                "depth": three(DEPTHS), "motion": three(MOTIONS), **{k: three(v) for k, v in FEEL[kind].items()}}
-    return [{"thing": objects[i], "colour": accents[i], **{k: v[i] for k, v in columns.items()}} for i in range(3)]
+    return [{"thing": objects[i], "colour": accents[i], "pop": pop_for(accents[i], vivid), **{k: v[i] for k, v in columns.items()}} for i in range(3)]
 
 
 def render(name, directions, out):
@@ -105,10 +122,12 @@ def render(name, directions, out):
     for letter, d in zip("ABC", directions):
         folder = f"{out}/{letter.lower()}"
         knobs = " ".join(f"--{k} {d[k]}" for k in ("ground", "voice", "shape", "scale", "density", "depth", "motion"))
+        if d["pop"]:
+            knobs = f"--pop \"{d['pop'][1]}\" {knobs}"
         lines += [
             f"{letter}. {d['thing'].upper()}, {d['composition']}: {READS[d['composition']]}.",
             f"   \"[real data] is shown as [part of: {d['thing']}]; it changes when [the user does what].\"",
-            f"   accent {d['colour'][0]} {d['colour'][1]}, {d['voice']} type, {d['ground']} ground, {d['shape']} corners",
+            f"   accent {d['colour'][0]} {d['colour'][1]}" + (f", pop {d['pop'][0]} {d['pop'][1]}" if d["pop"] else "") + f", {d['voice']} type, {d['ground']} ground, {d['shape']} corners",
             f"   python3 {TOKENS}/theme.py new --out {shlex.quote(folder)} --accent \"{d['colour'][1]}\" {knobs} --fonts",
             f"   cp {TOKENS}/components.css {shlex.quote(folder)}/ && cp {SKILL}/compositions/{d['composition']}.html {shlex.quote(folder)}/index.html && cp {SKILL}/draw.js {shlex.quote(folder)}/",
             "",

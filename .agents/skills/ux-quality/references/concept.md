@@ -71,7 +71,9 @@ schedule) must be shown, show it *as the dealt thing at that scale*: the
 beach itself with the water where it will stand at 11:40, not a sine curve.
 
 Everything near it goes quiet: one accent, no second illustration style, no
-competing motion.
+competing motion. Inside the band one other hue from the same world, `pop`,
+marks the thing that matters and the main button; in a single hue the picture
+stays flat.
 
 ## 6. Keep the voice whole
 

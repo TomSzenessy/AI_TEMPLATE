@@ -23,9 +23,10 @@ BROKEN = HEAD + """
 body{margin:0;font:16px/1.5 sans-serif;color:#111}.pale{color:#bbb}.wide{width:900px}
 button{font:inherit;padding:0;border:0;background:none}button:focus{outline:none}
 .pic{position:relative}.pic i{position:absolute;inset:0;background:linear-gradient(#fff,#eee)}.pic b{position:relative;color:#fff}
+.clip{overflow:hidden;margin:0 40px}.clip b{margin-left:-24px}
 .spin{width:20px;height:20px;background:red;animation:s 1s linear infinite}@keyframes s{to{rotate:1turn}}
 </style></head><body><h1>Title</h1><p class="pale">Pale words</p><div class="wide">Wide</div>
-<div class="pic"><i></i><b>Over a picture</b></div><div class="spin"></div><div data-slot>left over</div>
+<div class="pic"><i></i><b>Over a picture</b></div><div class="spin"></div><div class="clip"><b>Sliced away</b></div><div data-slot>left over</div>
 <button type="button">Nothing</button><button type="button"><svg width="10" height="10"></svg></button>
 <input placeholder="Email"><a href="#nowhere">Lost</a><img src="missing.png"></body></html>"""
 
@@ -56,7 +57,7 @@ class LookTests(unittest.TestCase):
         rules = {f["rule"] for f in findings if f["level"] == "FAIL"}
         self.assertEqual(code, 1)
         self.assertLessEqual({"contrast", "sideways scroll", "invisible focus", "motion ignored", "empty slot", "dead control",
-                              "no name", "dead link", "image without alt", "small target", "input under 16px"}, rules)
+                              "no name", "text at the edge", "dead link", "image without alt", "small target", "input under 16px", "cut-off text"}, rules)
         pale = {f["where"] for f in findings if f["rule"] == "contrast"}
         self.assertTrue(any("Over a picture" in where for where in pale), "text over a gradient must be measured from pixels")
 
@@ -80,6 +81,19 @@ assert.deepStrictEqual(polar(0, 0, 10, 0).map(Math.round), [0, -10]);
 assert.strictEqual(scale(15, [0, 10], [0, 1]), 1);
 assert(random(1)() < 1);
 """
+
+
+@needs_node
+class MainActionTests(unittest.TestCase):
+    def test_two_equally_quiet_buttons_are_reported_and_a_filled_one_is_not(self) -> None:
+        quiet = CLEAN.replace("background:#0f5f59", "background:#ddd").replace("color:#fff", "color:#111").replace(
+            "button:hover{background:#0a4642}", "button:hover{background:#ccc}")
+        more = '<button type="button" onclick="p.textContent=\'Asked\'">Ask a guide</button></body>'
+        code, findings, error = inspect(quiet.replace("</body>", more))
+        if code == 2 and ("Playwright not found" in error or "No browser" in error):
+            self.skipTest("needs Playwright and a browser on this machine")
+        self.assertIn("no main action", {f["rule"] for f in findings})
+        self.assertNotIn("no main action", {f["rule"] for f in inspect(CLEAN.replace("</body>", more))[1]})
 
 
 @needs_node

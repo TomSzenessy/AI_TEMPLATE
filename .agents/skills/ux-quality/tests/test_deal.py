@@ -41,6 +41,13 @@ class DealTests(unittest.TestCase):
         self.assertEqual(deal.deal(*args), deal.deal(*args))
         self.assertNotEqual(deal.deal(*args), deal.deal(*args, round_=2))
 
+    def test_the_pop_is_clearly_another_hue_and_reaches_the_printed_command(self) -> None:
+        world = [("sea", "#0f6f7a"), ("teal", "#127a70"), ("rust", "#a03c12"), ("buoy", "#ff7a1a")]
+        self.assertEqual(deal.pop_for(world[0], world), world[3])
+        self.assertIsNone(deal.pop_for(world[0], world[:2]))
+        dealt = deal.deal("Low Water", "site", THINGS, COLOURS)
+        self.assertIn(f'--pop "{dealt[0]["pop"][1]}"', deal.render("Low Water", dealt, "x"))
+
     def test_short_lists_are_refused_with_the_reason(self) -> None:
         with self.assertRaisesRegex(ValueError, "at least 10 things"):
             deal.deal("x", "app", THINGS[:9], COLOURS)

@@ -9,8 +9,8 @@ right: `const { el, edge, curve, tone, scatter, box, grain, tween } = Draw;`
 1. **Big and cropped.** Let it bleed off at least one side of its area. A
    complete little picture floating in the middle looks like clip art.
 2. **Layers of one colour family.** 5 to 8 layers, each a `tone()` step from
-   the last, far = close to the background. The accent appears once, on the
-   thing that matters.
+   the last, far = close to the background. One other hue appears once, on the
+   thing that matters: `--color-pop` on a band, the accent on the page.
 3. **Many small marks from data.** 60 boats, 200 crumbs, 1 tick per minute.
    Quantity with small seeded variation reads as detail.
 4. **One light.** Everything lighter on the same side; one soft radial

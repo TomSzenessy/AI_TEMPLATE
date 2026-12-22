@@ -30,6 +30,13 @@ class Theme(unittest.TestCase):
             with self.subTest(accent=accent, ground=ground):
                 self.assertEqual(theme.failures(theme.build(accent, ground)), [])
 
+    def test_every_pop_reads_on_every_band(self):
+        for hue, other, light in itertools.product(range(0, 360, 60), range(0, 360, 60), (.25, .5, .75, .95)):
+            tokens = theme.build(theme.oklch(.5, .15, hue), pop=theme.oklch(light, .15, other))
+            with self.subTest(accent=hue, pop=other, light=light):
+                self.assertEqual(theme.failures(tokens), [])
+        self.assertEqual(theme.build("#0f766e", pop="#ffb224")["color"]["pop"], "#ffb224")
+
     def test_accent_is_kept_when_text_already_reads_on_it(self):
         self.assertEqual(theme.build("#0f766e")["color"]["accent"], "#0f766e")
         self.assertEqual(theme.build("#ffcc00")["color"]["accent"], "#ffcc00")

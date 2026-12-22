@@ -49,7 +49,8 @@ Change two of them at once, by a lot. 16 beside 18 px is a mistake; 16 beside
 - Tint the neutrals slightly towards the accent; on a coloured surface,
   secondary text is a tint of that surface, never grey.
 - To be bold, commit: one full-bleed `band` in a deep colour beats ten small
-  coloured pieces.
+  coloured pieces. Fields, options and buttons inside it re-colour themselves;
+  `.btn.primary` turns `pop`. Do not write your own band buttons.
 - **Dark mode is its own design:** no pure inversions. Higher = lighter,
   shadows almost vanish, large fills lose saturation, chips are dim with
   bright text. Photos drop to about 90% brightness.
