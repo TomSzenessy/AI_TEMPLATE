@@ -57,6 +57,17 @@ Reviewed 2026-12-01 under the same rules:
 | --- | --- | --- |
 | [davidondrej/skills](https://github.com/davidondrej/skills) `0199ba9` | MIT, (c) 2026 David Ondrej | `risky-changes`, `review-practice`, `plan-and-build`, `ux-quality`, `strategist`, `docs/capabilities.md`, `docs/collaboration.md`, `docs/delegation.md`, `docs/model-integration.md`, `docs/security.md`, `docs/adr/README.md` |
 
+Reviewed 2026-12-22 for the `ux-quality` overhaul (#178), under the same rules (ideas rewritten, nothing copied):
+
+| Upstream (pinned revision) | License | Local owners it shaped |
+| --- | --- | --- |
+| [anthropics/skills](https://github.com/anthropics/skills) `c82f95b`, `frontend-design` | Apache-2.0 | `ux-quality` (plan before code, reject what a similar brief would also produce) |
+| [emilkowalski/skills](https://github.com/emilkowalski/skills) `82d613b` | MIT, (c) 2026 Emil Kowalski | `ux-quality` `craft.md` (motion by frequency, origin and exit speed) |
+| [vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) `434b7f9` | MIT, (c) 2025 Vercel Labs | `ux-quality` (state in the URL, form and target rules) |
+
+`ux-quality` also distils six public design talks supplied by the owner (notes in #178); their unsourced
+statistics were left out.
+
 One file is adapted code rather than rewritten guidance:
 [`brand-sweep/domains.py`](./.agents/skills/brand-sweep/domains.py) comes from
 `skills/domain-checker/scripts/check_domains.py` at `0199ba918e835c0801db67ea4fc03039a5cc9974`, with an SPDX header

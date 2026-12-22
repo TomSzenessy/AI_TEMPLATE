@@ -383,6 +383,7 @@ license = "Apache-2.0"
 reviewed_on = "2026-10-14"
 adapted_into = [".agents/skills/ux-quality/SKILL.md"]
 files = [
+  { path = "skill/reference/craft-floor.md", when = "checking a finished screen against a minimum craft bar" },
   { path = "skill/reference/typeset.md", when = "choosing, pairing or fixing typography and type scale" },
   { path = "skill/reference/layout.md", when = "fixing spacing, rhythm, grid or visual hierarchy" },
   { path = "skill/reference/colorize.md", when = "a UI reads flat or needs purposeful color beyond tokens" },
@@ -393,6 +394,57 @@ files = [
   { path = "skill/reference/polish.md", when = "running a final pre-ship polish pass" },
   { path = "skill/reference/audit.md", when = "running a technical quality audit of a UI" },
   { path = "skill/reference/critique.md", when = "giving a structured design critique with severity" },
+]
+
+[[resources]]
+id = "anthropic-frontend-design"
+kind = "skills"
+source = "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0"
+trust = "discovery"
+access = "read-only"
+scope = "ux"
+summary = "Use when a design still looks generic after ux-quality. Provides one short frontend design skill about committing to a specific visual idea."
+repo = "anthropics/skills"
+revision = "c82f95bc9d46711013adb11f692bcd915f559ce0"
+license = "Apache-2.0 (per-skill LICENSE.txt)"
+reviewed_on = "2026-12-22"
+adapted_into = [".agents/skills/ux-quality/SKILL.md"]
+files = [
+  { path = "skills/frontend-design/SKILL.md", when = "planning a visual direction before code" },
+]
+
+[[resources]]
+id = "emil-design-engineering"
+kind = "skills"
+source = "https://github.com/emilkowalski/skills/tree/82d613b20ae1ef6e8c1951232d8f8edabf784f95"
+trust = "discovery"
+access = "read-only"
+scope = "ux"
+summary = "Use when motion or small interface details feel off. Provides design-engineering rules for easing, duration, origin and gestures."
+repo = "emilkowalski/skills"
+revision = "82d613b20ae1ef6e8c1951232d8f8edabf784f95"
+license = "MIT"
+reviewed_on = "2026-12-22"
+adapted_into = [".agents/skills/ux-quality/references/craft.md"]
+files = [
+  { path = "skills/emil-design-eng/SKILL.md", when = "tuning animation or interaction detail" },
+]
+
+[[resources]]
+id = "vercel-interface-guidelines"
+kind = "skills"
+source = "https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f91364665f2f733b310ec54809bf8f37937"
+trust = "discovery"
+access = "read-only"
+scope = "ux"
+summary = "Use when hardening a web interface's forms, focus, state and content handling. Provides a terse checklist of web interface rules."
+repo = "vercel-labs/web-interface-guidelines"
+revision = "434b7f91364665f2f733b310ec54809bf8f37937"
+license = "MIT"
+reviewed_on = "2026-12-22"
+adapted_into = [".agents/skills/ux-quality/references/screens.md"]
+files = [
+  { path = "command.md", when = "checking a web screen against concrete interface rules" },
 ]
 
 [[resources]]

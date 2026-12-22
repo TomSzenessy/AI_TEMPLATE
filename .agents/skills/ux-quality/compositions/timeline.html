@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timeline</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- TIMELINE: the time axis is the page. Lanes are people, places or machines; blocks are drawn from data.
+     Use when "when" decides what to do next. Phone: the axis turns vertical, one lane per column.
+     Keep: the now line, block length = real duration, detail beside the axis. Replace: data, block drawing, every data-slot. -->
+<style>
+  [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
+  .page { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; gap: var(--space-5); padding: var(--space-5); }
+  .next { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-6); }
+  .next .display { font-size: clamp(2.25rem, 5vw, 4rem); }
+  .next .btn { margin-inline-start: auto; }
+  .axis { --span: 240; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; min-height: 900px; padding-inline-start: 52px; }
+  .lane { position: relative; background: var(--color-surface-2); border-radius: var(--radius-md); }
+  .lane > h2 { position: sticky; top: 0; z-index: 1; padding: 8px 12px; font: 600 var(--text-sm)/1.4 var(--font-sans); letter-spacing: 0; }
+  .block { position: absolute; inset-inline: 4px; top: calc(var(--at) / var(--span) * 100%); height: max(44px, calc(var(--for) / var(--span) * 100% - 4px)); display: grid; align-content: start; gap: 2px; padding: 8px 10px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-rest); color: inherit; text-align: start; overflow: hidden; cursor: pointer; transition: background-color var(--time-base) var(--ease-out); }
+  .block:hover { background: var(--color-surface-3); } .block[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-text); }
+  .block span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .now { position: absolute; z-index: 2; inset-inline: 0; top: calc(var(--at) / var(--span) * 100%); height: 2px; background: var(--color-danger); pointer-events: none; }
+  .now b { position: absolute; left: 0; top: -11px; padding: 2px 6px; border-radius: 6px; background: var(--color-danger); color: var(--color-surface); font-size: 12px; line-height: 18px; }
+  .page { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) {
+    .page { grid-template-columns: minmax(0, 1fr) 320px; padding: var(--space-6); } .next { grid-column: 1 / -1; }
+    .axis { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 1fr; min-height: 0; padding: 32px 0 0; }
+    .lane { min-height: 120px; } .lane > h2 { position: absolute; top: 4px; left: 4px; z-index: 0; color: var(--color-text-muted); }
+    .block { inset: 36px auto 6px calc(var(--at) / var(--span) * 100%); width: calc(var(--for) / var(--span) * 100% - 4px); height: auto; }
+    .now { inset: 0 auto 0 calc(var(--at) / var(--span) * 100%); width: 2px; height: auto; } .now b { top: 0; left: -22px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main class="page" id="main">
+  <div class="next"><div><p class="muted">Next</p><h1 class="display" id="next">Block name, 12 min</h1></div><button class="btn primary" type="button" id="done">Mark done</button></div>
+  <div class="axis" id="axis"></div>
+  <aside id="detail" aria-live="polite" data-slot>Facts and actions for the selected block</aside>
+</main>
+<script>
+  const now = 70, blocks = [ // minutes from the left edge; replace with real data
+    { lane: 'Lane A', name: 'First', at: 10, for: 50 }, { lane: 'Lane A', name: 'Second', at: 82, for: 60 },
+    { lane: 'Lane B', name: 'Third', at: 30, for: 90 }, { lane: 'Lane B', name: 'Fourth', at: 150, for: 45 },
+  ];
+  const axis = document.querySelector('#axis');
+  for (const name of new Set(blocks.map(b => b.lane))) {
+    const lane = document.createElement('section'); lane.className = 'lane';
+    lane.append(Object.assign(document.createElement('h2'), { textContent: name }));
+    for (const b of blocks.filter(x => x.lane === name)) {
+      const el = Object.assign(document.createElement('button'), { className: 'block', type: 'button' });
+      el.style.setProperty('--at', b.at); el.style.setProperty('--for', b.for); el.setAttribute('aria-pressed', 'false');
+      el.append(Object.assign(document.createElement('strong'), { textContent: b.name }), Object.assign(document.createElement('span'), { className: 'small', textContent: b.for + ' min' }));
+      el.addEventListener('click', () => axis.querySelectorAll('.block').forEach(x => x.setAttribute('aria-pressed', x === el)));
+      lane.append(el);
+    }
+    axis.append(lane);
+  }
+  const line = document.createElement('div'); line.className = 'now'; line.style.setProperty('--at', now); line.innerHTML = '<b>now</b>'; axis.append(line);
+</script>
+</body>
+</html>

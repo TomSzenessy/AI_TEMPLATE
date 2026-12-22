@@ -80,11 +80,11 @@ Only an explicit "use your picks" counts as approval.
 
 - Produce two or three clearly different directions for the one or two most
   important screens (usually first-run and the main screen), with the same
-  content so only the design differs. Static HTML + Tailwind renders anywhere;
-  use platform previews when the stack is native.
-- Render them at phone and desktop sizes with the browser tool (Playwright
-  MCP), check them against `ux-quality` yourself, then show the screenshots to
-  the owner with a one-line rationale per direction. If `make capabilities`
+  content so only the design differs. `ux-quality` steps 1-3 (`deal.py`) deal
+  them so they differ in structure, not only colour. Static HTML renders
+  anywhere; use platform previews when the stack is native.
+- Run `ux-quality`'s `look.mjs` on each and fix what fails, then show the
+  screenshots to the owner with a one-line rationale per direction. If `make capabilities`
   shows no browser, give the owner the file paths to open instead.
 - Iterate on the chosen direction once or twice. Keep mockups in ignored
   `.agent/mockups/` unless the owner wants them in the repository.

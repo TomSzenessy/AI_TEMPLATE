@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Story</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- STORY: a picture stays put and changes while short steps scroll past; the reader sees cause and effect.
+     Use to explain how something works, or a journey over time. Phone: picture pinned on top, steps below.
+     Keep: one picture with several states (never several pictures), steps of at most 25 words. Replace: every data-slot. -->
+<style>
+  [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
+  header { padding: var(--space-5); display: grid; gap: var(--space-5); max-width: 1240px; margin-inline: auto; }
+  .story { display: grid; padding-inline: var(--space-5); max-width: 1240px; margin-inline: auto; }
+  .stage { position: sticky; top: 0; height: 46dvh; z-index: 1; background: var(--color-bg); padding-block: var(--space-3); }
+  .stage > [data-slot] { height: 100%; transition: background-color var(--time-enter) var(--ease-out); }
+  .step { min-height: 62dvh; display: grid; align-content: center; gap: var(--space-3); }
+  .step h2, .step p { transition: opacity var(--time-enter) var(--ease-out); }
+  .end { padding: var(--space-8) var(--space-5); display: grid; gap: var(--space-5); justify-items: start; }
+  @media (min-width: 900px) {
+    header { grid-template-columns: 7fr 4fr; align-items: end; padding-block: var(--space-9) var(--space-7); }
+    .story { grid-template-columns: 4fr 7fr; gap: var(--space-8); }
+    .stage { order: 2; height: 100dvh; padding-block: var(--space-6); }
+    .step { min-height: 88dvh; }
+    .end { padding: var(--space-10) max(var(--space-5), calc((100vw - 1200px) / 2)); }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><h1 class="display">Say what they will understand</h1><p>One line on why it matters to them.</p></header>
+<main id="main">
+  <div class="story">
+    <div class="stage"><div data-slot id="stage" aria-live="polite">THE PICTURE in state 1; script sets data-state on this element as steps pass</div></div>
+    <div class="steps">
+      <section class="step" data-state="1"><h2>First</h2><p>One short cause.</p></section>
+      <section class="step" data-state="2"><h2>Then</h2><p>What changes in the picture.</p></section>
+      <section class="step" data-state="3"><h2>So</h2><p>What that means for them.</p></section>
+    </div>
+  </div>
+  <section class="end band"><h2>Do the one thing</h2><a class="btn primary" href="#start" id="start">Start</a></section>
+</main>
+<script>
+  const stage = document.querySelector('#stage');
+  const seen = new IntersectionObserver(rows => rows.forEach(r => { if (r.isIntersecting) stage.dataset.state = r.target.dataset.state; }), { rootMargin: '-50% 0px -45%' });
+  document.querySelectorAll('.step').forEach(step => seen.observe(step));
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ledger</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- LEDGER: big typographic rows, sorted by what people decide on; a row opens in place.
+     Use for dates, products, releases, places: anything people compare. Phone: same rows, facts wrap under the name.
+     Keep: the deciding fact largest and first, a drawn mark per row, open in place. Replace: every data-slot. No card grid. -->
+<style>
+  [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
+  .page { max-width: 1200px; margin-inline: auto; padding: var(--space-6) var(--space-5) var(--space-9); display: grid; gap: var(--space-6); }
+  .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-5); }
+  .rows { display: grid; gap: 4px; margin-inline: calc(var(--space-4) * -1); }
+  .row { border-radius: var(--radius-md); transition: background-color var(--time-base) var(--ease-out); }
+  .row:hover { background: var(--color-surface-2); } .row[open] { background: var(--color-surface); box-shadow: var(--shadow-rest); }
+  .row summary { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--space-4); align-items: center; padding: var(--space-4); cursor: pointer; list-style: none; border-radius: inherit; }
+  .row summary::-webkit-details-marker { display: none; }
+  .key { font-family: var(--font-display); font-size: clamp(1.75rem, 4.6vw, 3.25rem); line-height: 1.05; letter-spacing: -.02em; font-weight: var(--text-display--font-weight); }
+  .row .chip { justify-self: start; }
+  .row [data-slot] { width: 120px; height: 48px; padding: 4px; grid-row: span 2; font-size: 12px; }
+  .body { padding: 0 var(--space-4) var(--space-5); display: grid; gap: var(--space-4); justify-items: start; }
+  @media (min-width: 900px) { .row summary { grid-template-columns: 5fr 4fr auto auto; } .row [data-slot] { width: 220px; grid-row: auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<main class="page" id="main">
+  <div class="top"><h1>What you can pick</h1><div class="segments" role="group" aria-label="Show"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Still open</button></div></div>
+  <div class="rows">
+    <details class="row" name="rows"><summary><span class="key">Deciding fact</span><span data-slot>mark drawn from this row's data</span><span>Name and place</span><span class="chip">2 left</span></summary><div class="body"><p>The two or three details needed to decide.</p><button class="btn primary" type="button">Take this one</button></div></details>
+    <details class="row" name="rows"><summary><span class="key">Deciding fact</span><span data-slot>mark drawn from this row's data</span><span>Name and place</span><span class="chip">6 left</span></summary><div class="body"><p>The two or three details needed to decide.</p><button class="btn primary" type="button">Take this one</button></div></details>
+  </div>
+</main>
+<script>
+  const filters = document.querySelectorAll('.segments button');
+  filters.forEach(b => b.addEventListener('click', () => filters.forEach(x => x.setAttribute('aria-pressed', x === b))));
+</script>
+</body>
+</html>

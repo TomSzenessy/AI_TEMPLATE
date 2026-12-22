@@ -1,7 +1,8 @@
 # Visual-first: the owner's default look
 
 The default for anything users see, unless `docs/design.md` records another
-brief. It exists because the owner's verdict on default model output is "visual
+brief. Sections 1-3 and 5-8 are the owner's taste and always apply; the
+palette and typeface in section 4 are one theme among many. It exists because the owner's verdict on default model output is "visual
 AI slop": walls of text, outlined boxes, same-size card rows, purple gradients.
 The reference implementation is the OctoPush panel (`ui/v2/*.js`,
 `ui/styles/v2.css` in the owner's OctoPush repo); read it, do not copy its
@@ -60,7 +61,7 @@ width to catch layout assumptions.
   (`border-left` on cards, alerts, quotes, active tabs). Separate with gap
   (16-24 px), a tier change, or alignment. Selected = filled accent tint or
   raised tier, not an outline.
-- **Touch targets** stay 44 pt (iOS) / 48 dp (Android) even when the visible
+- **Touch targets** stay 44 pt (iOS) / 48 dp (Android), 24 px on desktop web, even when the visible
   shape is smaller: a 28 px legend chip gets padding or a larger hit area on
   touch layouts.
 - Allowed edges: the keyboard focus ring (2 px accent, 2 px offset), and a
@@ -75,40 +76,40 @@ width to catch layout assumptions.
   `grep -rnE "\bborder(-[a-z0-9]+)*\b|\bring(-[0-9])?\b|outline|0 0 0 1px|<hr|divide-" <ui dir>`
   Each remaining hit is either a focus ring, content, or a bug.
 
-## 4. Palette: Apple neutrals, Google-clear accents
+## 4. Colour: house theme or the product's own
 
-- Neutrals are Apple system greys, not warm cream: light `#f5f5f7` page,
-  `#ffffff` cards, `#1d1d1f` ink; dark `#000000` page, `#1c1c1e` cards, `#f5f5f7`
-  ink. Ship both themes; follow `prefers-color-scheme`.
-- **One UI accent**, system blue (`#0071e3` fill, `#0066cc` as text, `#0a84ff` text
-  on dark). Vivid `#007aff` with white text is 4.0:1, below AA; use the
-  `design-tokens` values, which are checked.
-- **Semantic colours** are exact and few: green done, orange waiting, red
-  failed, blue active. A sixth colour needs a reason.
-- **Categorical set** for graphs and legends: the 13 `chart.*` tokens (blue,
-  green, orange, purple, teal, pink, indigo, yellow, mint, red, cyan, brown,
-  grey). Marks sit on a tint and carry direct labels, so these do not need 3:1
-  alone; colour is never the only signal.
-- One logo-style gradient at most (brand mark); no gradient text, no
-  gradient buttons, no neon glow.
-- Type is the system face (SF on Apple, Segoe on Windows, Roboto on Android) at
-  14-16 px body, weights 400/600/700, tabular numerals for data.
+- **House theme** (`theme.py new --house`) for utilities, internal tools and
+  anything without a brand: Apple system greys rather than warm cream, system
+  blue, the system typeface. Vivid `#007aff` with white text is 4.0:1, below
+  AA; the tokens hold the checked values.
+- **A product with its own identity** takes accent, ground and type voice from
+  its concept (`deal.py`, `theme.py new --accent ...`). The rest of this page
+  still applies. Ship light and dark; follow `prefers-color-scheme`.
+- **One accent.** Semantic colours are exact and few: success, warning,
+  danger. Another colour needs a reason.
+- **Categorical set** for graphs and legends: the `chart.*` tokens. Marks carry
+  direct labels, so they do not need 3:1 alone; colour is never the only
+  signal.
+- No gradient text, no gradient buttons, no neon glow. Tabular numerals for
+  data.
 
 ## 5. An interface, not a page: satisfying motion
 
-- Everything reacts: hover lifts (`shadow.lift`, 1-2 px rise), press squashes to
-  0.96 with the spring curve, toggles slide, counters count up, bars and rings
-  fill, lists reorder with FLIP, new items pop in, removed ones collapse.
-- Timings: press 120 ms, state change 250 ms, enter 400 ms; spring
-  (`cubic-bezier(.34,1.45,.64,1)`) for things that arrive or press, ease-out
-  (`cubic-bezier(.2,.8,.2,1)`) for things that move. Stagger lists 30-40 ms per
-  item, capped at about 10 items.
+- Everything reacts: hover changes tier or lifts the shadow, press squashes to
+  0.97, toggles slide, counters count up, bars and rings fill, lists reorder
+  with FLIP, new items pop in, removed ones collapse.
+- Timings come from the `motion` tokens (press about 120 ms, state change 200,
+  enter 300); spring only for things that arrive, ease-out for the rest. How
+  often a motion is seen decides how much of it to allow
+  ([`craft.md`](craft.md#motion)). Stagger lists 30-40 ms per item, capped at
+  about 10 items.
 - Never show the same number twice (a ring and a bar of one value). Pick the
   one shape that fits.
 - Motion shows cause and state (what changed, where it went), never loops for
   decoration. A live process may pulse once per 2 s; nothing else repeats.
-- Animate `transform` and `opacity` only. Honour `prefers-reduced-motion`
-  (state changes become instant, not removed).
+- Animate `transform` and `opacity` only. Under
+  `prefers-reduced-motion` movement and loops stop; short fades stay, because
+  they still explain the change.
 - Make it satisfying, not busy: one signature moment per screen (the graph
   settling into clusters, a progress ring completing), the rest is feedback.
 
@@ -144,15 +145,15 @@ Use when the data has relationships, hierarchy, dependencies or similarity
   feature needs an explanation, show it instead (an empty state that previews
   the result).
 - Fewer elements, larger targets, generous gaps, consistent radius from the
-  token scale (11 / 16 / 22).
+  token scale.
 - Defer detail: show the summary, reveal on hover, focus, tap or "More".
 
 ## 8. Verify visually, every time
 
 You have not reviewed a design you did not look at. For each change:
 
-1. Run the real build, then screenshot the changed screens in **light and
-   dark**, at a phone (about 390 px) and a desktop (about 1440 px) width.
+1. Run `look.mjs` on the real build (`SKILL.md`, step 5): light and dark, phone
+   and desktop, measured defects.
 2. Screenshot the **states** that matter: empty, loading, error, populated with
    many items, and the hover, pressed, selected and focus states of the new
    controls.

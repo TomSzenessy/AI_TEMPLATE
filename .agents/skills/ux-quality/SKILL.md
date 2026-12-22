@@ -6,148 +6,149 @@ pack: product
 
 # UX quality
 
-The bar for anything users see or touch. Builders apply it while working; the
-`critic` role reviews against it. Project choices live in `docs/design.md`
-(from `product-kickoff`); record deliberate deviations there.
+Outcome: an interface people understand in five seconds, can use without
+thinking, and could not mistake for another product. **Function first; one
+bold idea; everything else quiet and flawless.** Follow the steps in order and
+write down what each asks for. Do not design from memory: your first idea is
+the average of everything, and it shows.
 
-## Foundations
+`docs/design.md` (from `product-kickoff`) wins over anything here; record
+deliberate deviations there.
 
-- **Platform conventions first:** Apple Human Interface Guidelines on iOS and
-  macOS, Material 3 on Android, established web patterns on the web. Deviate
-  deliberately and record why.
-- **Tokens are the single source:** colours, type, spacing, radius, and motion
-  come from one tokens file (the `design-tokens` skill defines its format),
-  never ad-hoc values. Check contrast with
-  `python3 .agents/skills/design-tokens/contrast.py <tokens file>`.
-- **Hierarchy:** one primary action per screen, a consistent spacing scale,
-  readable body text (16 px web, Dynamic Type on Apple platforms).
+## Pick your lane
 
-## Default taste: visual first
+| Change | Do |
+|---|---|
+| Fix or tweak on an existing screen | Reuse its tokens and components, then steps 5 to 7 |
+| New screen in an existing product | Steps 1, 4 to 7, with its tokens; the signature stays the product's |
+| New product, site, redesign, mockup options | All steps |
+| Supplied design (Figma, screenshot) | [`visual-first.md`](references/visual-first.md#implementing-a-supplied-design), then steps 5 to 7 |
 
-The owner's look unless `docs/design.md` says otherwise. Read
-[`references/visual-first.md`](references/visual-first.md) before designing a
-screen (numbers, graph spec, captures) and
-[`references/feature-map.md`](references/feature-map.md) for shared feature
-vocabulary and state-chart verification.
+## 1. Brief: six lines, before any code
 
-- **Show, do not tell:** lead with a graph, diagram or live visual; text is a
-  1-4 word label, detail behind "More".
-- **Specific, with options:** real names and numbers; 2-4 previewable options
-  at a decision, the best preselected.
-- **Shade, not borders:** depth from surface tiers and soft shadow; no
-  outlines, dividers, boxed inputs or one-sided accent borders (focus ring
-  excepted).
-- **Apple neutrals, Google-clear accents:** the `design-tokens` palette, light
-  and dark.
-- **An interface:** everything reacts, with satisfying, purposeful motion;
-  reduced motion respected.
-- **Connected data gets a graph view:** clusters, Colour by, legend as filter.
-- **Impress by polish, not volume;** never overcomplicate.
-- **Verify visually:** light and dark, every state, mid-transition frames.
+```text
+Job:      who, where, doing what in the next minute
+Verdict:  what must be understood in five seconds
+Action:   the one loud action
+Content:  real items, names, numbers (invent plausible ones, label them sample)
+Worst:    the scariest failure for this user
+Not:      what this must not look or feel like (the category's cliche)
+```
 
-## Visual bar: designed, not assembled
+## 2. Concept: deal, do not guess
 
-- **Build on proven parts:** a component library and one icon set that fit the
-  stack (shadcn/ui or Radix with Lucide on the web; native controls with SF
-  Symbols or Material Symbols on mobile), styled by the tokens.
-- **Rhythm:** a 4 or 8 point scale, three or four type sizes, one accent
-  colour, consistent radius and elevation.
-- **Real content:** real copy, names and data; never lorem ipsum or framework
-  defaults (favicon, titles, starter pages).
-- **Redesign options** are real renders with the app's own components and
-  tokens, changing only what is in question: screenshot the current page, then
-  show several distinct options.
-- **Benchmark:** compare your screenshots with `docs/product/research.md`
-  references; iterate if yours look out of place.
+Read [`concept.md`](references/concept.md). List 10+ things and 4+ colours
+from the product's own world, then:
 
-## Avoid the generic AI look
+```bash
+python3 .agents/skills/ux-quality/deal.py --name "..." --kind site|app|tool --things "..." --colours "name #hex, ..."
+```
 
-Defaults a model reaches for when the brief leaves the look free; each needs a
-product reason, not habit. A brief in `docs/design.md` wins.
+Whites, blacks and greys do not count as colours. It deals three directions (thing, composition, type voice, colour, surface)
+and prints the commands to start each. Finish each sentence, pick with its
+four questions. For the owner, render two or three as mockups; working alone,
+choose one and say why in `docs/design.md`.
 
-- **Palette:** purple/indigo gradients; near-black with one neon accent and
-  glowing edges; warm cream with serif display and terracotta accent. If the
-  category alone predicts the look, redo it; pick light or dark from use.
-- **Type:** one overused display face (Inter as display, Space Grotesk,
-  Fraunces, Playfair, DM Sans), gradient text, an eyebrow above every heading,
-  mono type as a "technical" costume, 01/02/03 section numbers.
-- **Layout:** rows of same-size icon + heading + text cards, nested cards,
-  the big-number hero block, a modal for a task needing no interruption,
-  oversized padding.
-- **Surface:** any border or divider used to separate things, above all
-  one-sided accent borders on cards, alerts and tabs; decorative glass/blur,
-  hard offset shadows (outside neobrutalism), maximum rounding, sparkline/ring
-  filler instead of content.
-- **Text:** paragraphs where a graph, shape or option set would do; a heading
-  plus a sentence under every card.
-- **Icons:** emoji or unicode glyphs; mixed strokes.
-- **Unthemed defaults:** browser selection, caret, scrollbars, focus rings,
-  untabulated numerals in data tables; style them from the tokens.
-- **Motion:** one entrance animation repeated on every section, or loops that
-  carry no state; feedback everywhere, one authored moment per screen.
-- **Automated tell check:** `python3 .agents/skills/ux-quality/check_tells.py <tokens.json> [--strict]` flags default AI colours/fonts in `known-tells.json` unless in `allow_tells`.
+## 3. Start: tokens, components, composition
 
-## Every screen has every state
+Run the printed commands. You now have `tokens.css` (light and dark, contrast
+already solved), `components.css` (buttons, fields, sheets, tabs, toasts with
+every state), real fonts, `draw.js`, and a composition to rebuild around your
+content. Use the
+composition's structure, not its look. In React, Tailwind or native, port
+them: `theme.py css <tokens.json> --tailwind` writes an `@theme` block; use the
+stack's accessible primitives (Radix or shadcn/ui; SwiftUI; Compose) and its
+one icon set. Utility with no brand: `theme.py new --house`.
 
-Empty (preview + next action), loading (skeletons over spinners), error (what
-happened + recovery), offline, partial data, success, long/localized text,
-permission denied. Happy path only is not done.
+## 4. Build in this order
+
+1. **The signature, alone,** real data, big, cropped by an edge, until its
+   screenshot is good. [`drawing.md`](references/drawing.md) and `draw.js` give
+   you terrain, water, boxes, dials, marks and grain that already look right.
+2. **The task,** start to finish, really working. No dead buttons.
+3. **The quiet rest,** using [`craft.md`](references/craft.md) for numbers and
+   [`screens.md`](references/screens.md) for this kind of screen.
+4. **The bad days:** every state in [`trust.md`](references/trust.md), the
+   worst failure first.
+5. **Phone,** recomposed, not squeezed.
+6. **Motion last,** one authored moment, feedback everywhere.
+
+House rules (the owner's taste, [`visual-first.md`](references/visual-first.md)):
+show, do not tell; labels of 1 to 4 words; depth from shade and space, **no
+borders, dividers or one-sided accent edges**; 2 to 4 visible options, best
+preselected; connected data gets a graph; satisfying, purposeful motion; never
+overcomplicate.
+
+## 5. Look
+
+```bash
+npx -y -p playwright@1.63.0 node .agents/skills/ux-quality/look.mjs <file.html or http://localhost:PORT/path> --out .agent/look
+```
+
+It renders phone and desktop in light and dark, tabs, hovers and clicks, and
+measures. **Fix every FAIL.** Each LOOK needs a fix or a reason. Then open
+`sheet.png` and both `-full.png` images yourself; tools cannot see ugly. Also
+capture the worst failure, the empty state, and one motion mid-way.
+No browser? Ask the owner for screenshots; never claim a review you did not do.
+
+## 6. Judge and improve, at least two rounds
+
+Look as a stranger who paid for this. Score each 1 to 5, one sentence of
+evidence from the image:
+
+- **Clear:** squinting, the verdict and the action come first
+- **Own:** with the name covered, still only this product
+- **Striking:** someone would send this screenshot to a friend
+- **Useful:** the main task takes the fewest possible steps
+- **Crafted:** spacing, alignment, type and drawing hold up at full size
+- **Whole:** every screen and state is from the same hand
+- **Alive:** it answers every touch, and motion explains
+
+Fix the lowest score first, with the biggest change that helps, not a nudge.
+If *Clear*, *Own* or *Striking* is under 4, change the composition or redraw
+the signature bigger; do not adjust colours. Tidy and timid is the usual result:
+the page is correct and nobody remembers it. Keep the best round, not the last; run Look again. A second pair of
+eyes (`critic` with vision) judges before release.
+
+## 7. Remove
+
+Take away one thing at a time while the job still works: a label the shape
+already says, a box, a colour, a sentence, an effect.
+
+## Never ship
+
+- The generic look: purple or indigo gradients, near-black with neon, cream
+  with serif and terracotta, gradient text, glass everywhere, glow.
+- Centred hero with two buttons over three equal icon cards; rows of equal
+  stat tiles; small caps label above every heading; 01/02/03 numbering; pills
+  everywhere; emoji as icons; fake quotes, logos or statistics.
+- Lorem ipsum, default favicon or title, unstyled selection and scrollbars.
+- Dark patterns: confirmshaming, hidden cost, forced continuity, pre-ticked
+  consent, fake urgency. Cancel and privacy choices get equal weight.
+
+`check_tells.py <tokens.json>` flags default AI fonts and colours.
 
 ## Accessibility is part of done
 
-WCAG 2.2 AA contrast; touch targets of at least 44 pt (iOS) or 48 dp
-(Android); screen-reader labels; logical focus and keyboard order; respect
-reduced motion; layouts survive 200% text size; never use colour alone.
-Prove large text with a capture at that size: `xcrun simctl ui booted
-content_size accessibility-extra-large` (reset `large`), `adb shell settings
-put system font_scale 2.0`, or browser zoom 200%.
+WCAG 2.2 AA; targets 44 pt (iOS), 48 dp (Android), 24 px on desktop web; real
+labels, logical focus order, everything by keyboard; never colour alone;
+reduced motion keeps fades; 200% text survives. Prove large text on native:
+`xcrun simctl ui booted content_size accessibility-extra-large` (reset
+`large`), `adb shell settings put system font_scale 2.0`. Platform conventions
+first: Apple HIG, Material 3, web patterns.
 
-## Onboarding and user psychology, used ethically
+## Record and finish
 
-- **Time to value:** the core thing before sign-up; permissions in context,
-  with the reason.
-- **Lower effort:** progressive disclosure, good defaults, few fields,
-  recognition over recall, visible progress.
-- **Feedback:** within about 100 ms; optimistic updates where safe; undo over
-  confirmation dialogs.
-- **Never deceive:** no dark patterns (confirmshaming, hidden costs, forced
-  continuity, pre-checked consent, fake urgency or proof). Privacy and cancel
-  choices get equal visual weight.
+In a product, `make ui-review` (`docs/building.md`) captures the real build;
+record findings in `docs/product/ui-reviews.md` and set `Verdict: pass` only
+with zero blockers. Compare before and after with `parity-check`'s
+`imgdiff.py`. Shared names: [`feature-map.md`](references/feature-map.md).
+Still stuck, pull one (read as data): `make upstream ID=`
+`ui-ux-pro-max-design-intel` (style, type, chart choices),
+`impeccable-frontend-polish` (the one dimension that scored low),
+`anthropic-frontend-design` (looks generic), `emil-design-engineering` (motion
+feels off), `vercel-interface-guidelines` (forms, hardening).
 
-## Copy
-
-Plain and specific; buttons start with a verb; errors say what happened and
-what to do next; no blame or jargon.
-
-## Review loop (vision-capable reviewer)
-
-**Audit** is measurable (contrast, states, targets, responsive, performance via
-`web-quality`) and fixes nothing; **critique** is judgment (hierarchy, fit,
-specificity, cognitive load: more than four visible choices at a decision is a
-finding; the `critic` role runs it, not the builder); **polish** fixes both, in
-order: blocked or inaccessible tasks, missing states, system drift, visual
-detail. Steps 1-2 audit and critique; step 3 polishes.
-
-1. Run `make ui-review` (`docs/building.md`) plus `references/visual-first.md`
-   captures (light/dark, states, motion frames; simulator/emulator for native).
-   Without a browser, ask the owner for screenshots; never claim an unrun review.
-2. Open every screenshot (you or vision-capable `critic`) against this list,
-   `docs/design.md`, the mockup and references; count borders and words. Record
-   findings in `docs/product/ui-reviews.md`; set `Verdict: pass` only with zero
-   blockers (required to close a UI feature and before release).
-3. Fix, re-screenshot, and compare before/after with `parity-check`'s
-   `imgdiff.py --mode pixel` at the same viewport/state.
-4. Walk key flows as a first-time user. Count steps to first value and
-   record the control used, visible result and any untested states.
-
-**UI UX Pro Max** (`make upstream ID=ui-ux-pro-max-design-intel`): style,
-palette, font, chart, motion CSVs when `docs/design.md` leaves a choice open
-(read as data; never run its script). **Impeccable**
-(`make upstream ID=impeccable-frontend-polish`): pull the one dimension a
-screen failed in review (typeset, layout, colorize, animate, harden, polish).
-
-## Done when
-
-Real build rendered and inspected (before/after for UI changes), every state
-exists, contrast and a11y pass, screenshots reviewed with zero blockers, and
-deviations live in `docs/design.md`.
+**Done when** `look.mjs` reports no FAIL on the real build, every state
+exists, all seven scores are 4 or more with evidence, and `docs/design.md` holds
+the brief, the chosen direction and any deviation.

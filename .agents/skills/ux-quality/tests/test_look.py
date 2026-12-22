@@ -1,0 +1,99 @@
+"""look.mjs against a page with seeded defects and a clean one. Needs node, Playwright and a browser;
+skipped where they are missing (the kit's own CI installs none of them)."""
+
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+LOOK = Path(__file__).resolve().parents[1] / "look.mjs"
+NODE = shutil.which("node")
+needs_node = unittest.skipUnless(NODE, "look.mjs is a node script and the kit itself only requires Python")
+HEAD = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tide</title><style>'
+CLEAN = HEAD + """
+body{margin:0;padding:32px;font:16px/1.5 sans-serif;color:#111;background:#fff}
+h1{font-size:48px;line-height:1.1;letter-spacing:-.02em;margin:0 0 24px}
+button{min-height:48px;padding:12px 24px;border:0;background:#0f5f59;color:#fff;font:inherit}
+button:hover{background:#0a4642}button:focus-visible{outline:2px solid #0f5f59;outline-offset:2px}
+</style></head><body><h1>Low tide at 10:42</h1><p id="p">Six places left.</p>
+<button type="button" onclick="p.textContent='Booked'">Book 2 places</button></body></html>"""
+BROKEN = HEAD + """
+body{margin:0;font:16px/1.5 sans-serif;color:#111}.pale{color:#bbb}.wide{width:900px}
+button{font:inherit;padding:0;border:0;background:none}button:focus{outline:none}
+.pic{position:relative}.pic i{position:absolute;inset:0;background:linear-gradient(#fff,#eee)}.pic b{position:relative;color:#fff}
+.spin{width:20px;height:20px;background:red;animation:s 1s linear infinite}@keyframes s{to{rotate:1turn}}
+</style></head><body><h1>Title</h1><p class="pale">Pale words</p><div class="wide">Wide</div>
+<div class="pic"><i></i><b>Over a picture</b></div><div class="spin"></div><div data-slot>left over</div>
+<button type="button">Nothing</button><button type="button"><svg width="10" height="10"></svg></button>
+<input placeholder="Email"><a href="#nowhere">Lost</a><img src="missing.png"></body></html>"""
+
+
+def inspect(page: str) -> tuple[int, list[dict], str]:
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / "page.html"
+        file.write_text(page, encoding="utf-8")
+        result = subprocess.run([NODE, str(LOOK), str(file), "--out", folder, "--no-shots"],
+                                capture_output=True, text=True, timeout=120, check=False)
+        report = Path(folder) / "report.json"
+        findings = json.loads(report.read_text(encoding="utf-8"))["findings"] if report.exists() else []
+        return result.returncode, findings, result.stderr
+
+
+@needs_node
+class LookTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.code, self.findings, error = inspect(CLEAN)
+        if self.code == 2 and ("Playwright not found" in error or "No browser" in error):
+            self.skipTest("needs Playwright and a browser on this machine")
+
+    def test_clean_page_has_no_failures(self) -> None:
+        self.assertEqual((self.code, [f for f in self.findings if f["level"] == "FAIL"]), (0, []))
+
+    def test_every_seeded_defect_is_found(self) -> None:
+        code, findings, _ = inspect(BROKEN)
+        rules = {f["rule"] for f in findings if f["level"] == "FAIL"}
+        self.assertEqual(code, 1)
+        self.assertLessEqual({"contrast", "sideways scroll", "invisible focus", "motion ignored", "empty slot", "dead control",
+                              "no name", "dead link", "image without alt", "small target", "input under 16px"}, rules)
+        pale = {f["where"] for f in findings if f["rule"] == "contrast"}
+        self.assertTrue(any("Over a picture" in where for where in pale), "text over a gradient must be measured from pixels")
+
+
+DRAW = """
+const fs = require('fs'), assert = require('assert');
+const source = fs.readFileSync(process.argv[1], 'utf8');
+assert(!/<\\/script/i.test(source), 'pasting the file inline must not end the script tag');
+(0, eval)(source);
+const { curve, edge, blob, scatter, polar, arc, scale, box, random } = Draw;
+assert.deepStrictEqual(edge(100, 50, 10, 'a'), edge(100, 50, 10, 'a'));
+assert.notDeepStrictEqual(edge(100, 50, 10, 'a'), edge(100, 50, 10, 'b'));
+assert(edge(100, 50, 10, 'a').every(([, y]) => y >= 40 && y <= 60));
+const ys = curve([[0, 0], [30, 9], [60, 9], [90, 3]]).match(/-?[\\d.]+/g).map(Number).filter((_, i) => i % 2);
+assert(Math.min(...ys) >= 0 && Math.max(...ys) <= 9, 'a data curve must not overshoot');
+assert(curve([[0, 1], [9, 2]], 40).endsWith('V40H0Z'));
+assert(blob(0, 0, 10, 1).endsWith('Z') && !/NaN/.test(blob(0, 0, 10, 1) + arc(0, 0, 9, 0, 1) + Object.values(box(0, 0, 0, 1, 1, 1)).join()));
+const dots = scatter(30, 200, 200, 12, 3);
+assert(dots.length === 30 && dots.every((p, i) => dots.every((q, j) => i === j || Math.hypot(p[0] - q[0], p[1] - q[1]) >= 12)));
+assert.deepStrictEqual(polar(0, 0, 10, 0).map(Math.round), [0, -10]);
+assert.strictEqual(scale(15, [0, 10], [0, 1]), 1);
+assert(random(1)() < 1);
+"""
+
+
+@needs_node
+class DrawTests(unittest.TestCase):
+    def test_helpers_are_repeatable_honest_and_safe_to_inline(self) -> None:
+        result = subprocess.run([NODE, "-e", DRAW, str(LOOK.with_name("draw.js"))], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+@needs_node
+class SyntaxTests(unittest.TestCase):
+    def test_script_parses(self) -> None:
+        self.assertEqual(subprocess.run([NODE, "--check", str(LOOK)], capture_output=True, check=False).returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

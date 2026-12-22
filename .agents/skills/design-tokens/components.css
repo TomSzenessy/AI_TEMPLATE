@@ -1,0 +1,166 @@
+/* Components: behaviour, states and accessibility for the parts people already know.
+   Load after tokens.css. It deliberately owns no page layout and no signature element:
+   those are yours (ux-quality). Restyle through tokens; override freely, layers keep it easy. */
+@layer base, components;
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  * { margin: 0; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+  body {
+    min-height: 100dvh; background: var(--color-bg); color: var(--color-text);
+    font: var(--text-base--font-weight) var(--text-base)/var(--text-base--line-height) var(--font-sans);
+    -webkit-font-smoothing: antialiased; accent-color: var(--color-accent); caret-color: var(--color-accent);
+  }
+  h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; overflow-wrap: anywhere; }
+  .display { font-size: var(--text-display); line-height: var(--text-display--line-height); letter-spacing: var(--text-display--letter-spacing); font-weight: var(--text-display--font-weight); }
+  h1 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); letter-spacing: var(--text-2xl--letter-spacing); font-weight: var(--text-2xl--font-weight); }
+  h2 { font-size: var(--text-xl); line-height: var(--text-xl--line-height); letter-spacing: var(--text-xl--letter-spacing); font-weight: var(--text-xl--font-weight); }
+  h3 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); letter-spacing: var(--text-lg--letter-spacing); font-weight: var(--text-lg--font-weight); }
+  p { max-width: 68ch; text-wrap: pretty; }
+  small, .small { font-size: var(--text-sm); line-height: var(--text-sm--line-height); }
+  .muted { color: var(--color-text-muted); }
+  .num, table, time, output { font-variant-numeric: tabular-nums; }
+  img, svg, video, canvas { display: block; max-width: 100%; }
+  img, video { height: auto; }
+  button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  a { color: var(--color-accent-text); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+  ul[class], ol[class] { list-style: none; padding: 0; }
+  ::selection { background: var(--color-accent); color: var(--color-on-accent); }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .skip { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); transform: translateY(-200%); }
+  .skip:focus { transform: none; }
+}
+
+@layer components {
+  /* Button. One .primary per view; the others stay quiet. Width padding is twice the height padding. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control);
+    padding: 10px 20px; border: 0; border-radius: var(--radius-sm); background: var(--color-surface-3); color: var(--color-text);
+    font-weight: 600; line-height: 1.25; text-decoration: none; white-space: nowrap; cursor: pointer; user-select: none; touch-action: manipulation;
+    transition: background-color var(--time-base) var(--ease-out), color var(--time-base) var(--ease-out), box-shadow var(--time-base) var(--ease-out), transform var(--time-press) var(--ease-out);
+  }
+  .btn.primary { background: var(--color-accent); color: var(--color-on-accent); }
+  .btn.ghost { background: transparent; }
+  .btn.danger { background: var(--color-danger-soft); color: var(--color-danger); }
+  .btn.icon { padding: 0; width: var(--control); }
+  .btn svg, .icon svg { width: 1.25em; height: 1.25em; flex: none; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled, .btn[aria-disabled="true"] { background: var(--color-surface-2); color: var(--color-text-muted); box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn[aria-busy="true"] { pointer-events: none; }
+  .btn[aria-busy="true"]::before { content: ""; width: 1em; height: 1em; border-radius: 50%; background: conic-gradient(transparent, currentColor); mask: radial-gradient(closest-side, transparent 68%, #000 72%); animation: spin .8s linear infinite; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 8%); }
+    .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-accent-hover); box-shadow: var(--shadow-lift); }
+    .btn.ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-surface-2); }
+    .btn.danger:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-danger); color: var(--color-surface); }
+  }
+
+  /* Field: label above, hint or error below. Add aria-invalid on the control and link the message with aria-describedby. */
+  .field { display: grid; gap: 6px; }
+  .field > label { font-weight: 600; font-size: var(--text-sm); }
+  .field > .hint { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .field > .error { color: var(--color-danger); font-size: var(--text-sm); }
+  .field > .error:empty { display: none; }
+  .input {
+    width: 100%; min-height: var(--control); padding: 10px 14px; border: 0; border-radius: var(--radius-sm); font-size: max(1rem, 16px);
+    background: var(--color-surface-3);
+    transition: background-color var(--time-base) var(--ease-out);
+  }
+  .input::placeholder { color: var(--color-text-muted); opacity: 1; }
+  .input:hover { background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 5%); }
+  .input:focus-visible { background: var(--color-surface); outline-offset: 0; }
+  .input[aria-invalid="true"] { background: var(--color-danger-soft); }
+  .input:disabled { color: var(--color-text-muted); cursor: not-allowed; }
+  select.input { appearance: none; padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 6px 6px; background-position: right 20px center, right 14px center; background-repeat: no-repeat; }
+
+  /* Surface. Never put one inside another: group with space instead. */
+  .card { background: var(--color-surface); border-radius: var(--radius-md); padding: var(--space-5); box-shadow: var(--shadow-rest); }
+  .band { background: var(--color-band); color: var(--color-on-band); }
+  .band .muted { color: var(--color-on-band-muted); }
+  .band a:not(.btn) { color: inherit; }
+
+  /* Pickable card or row: a real <button> or <label> with a radio inside. Selected = tint, never an outline. */
+  .option { display: grid; gap: 4px; width: 100%; padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-surface-3); color: inherit; text-align: start; cursor: pointer; transition: background-color var(--time-base) var(--ease-out), transform var(--time-press) var(--ease-out); }
+  .option:hover { background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 7%); }
+  .option:active { transform: scale(.985); }
+  .option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], :has(:checked)) { background: var(--color-accent-soft); color: var(--color-accent-text); }
+  .option:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .option:is(:disabled, [aria-disabled="true"], :has(:disabled)) { color: var(--color-text-muted); cursor: not-allowed; }
+
+  /* Segmented control, tabs, filter chips */
+  .segments { display: inline-flex; gap: 2px; padding: 4px; border-radius: calc(var(--radius-sm) + 4px); background: var(--color-surface-3); max-width: 100%; overflow-x: auto; }
+  .segments > * { min-height: calc(var(--control) - 8px); padding: 6px 16px; border: 0; border-radius: var(--radius-sm); background: transparent; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color var(--time-base) var(--ease-out); }
+  .segments > *:hover { background: color-mix(in oklab, var(--color-surface), transparent 50%); }
+  .segments > :is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) { background: var(--color-surface); box-shadow: var(--shadow-rest); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--color-surface-3); font-size: var(--text-sm); font-weight: 600; line-height: 1.4; white-space: nowrap; }
+  .chip.accent { background: var(--color-accent-soft); color: var(--color-accent-text); }
+  .chip.success { background: var(--color-success-soft); color: var(--color-success); }
+  .chip.warning { background: var(--color-warning-soft); color: var(--color-warning); }
+  .chip.danger { background: var(--color-danger-soft); color: var(--color-danger); }
+
+  /* Switch: <input type="checkbox" role="switch" class="switch"> */
+  .switch { appearance: none; position: relative; flex: none; width: 52px; height: 32px; border-radius: 999px; background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 30%); cursor: pointer; transition: background-color var(--time-base) var(--ease-out); }
+  .switch::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform var(--time-base) var(--ease-spring); }
+  .switch:checked { background: var(--color-accent); }
+  .switch:checked::before { transform: translateX(20px); }
+  .switch:hover { filter: brightness(1.06); }
+
+  /* Navigation: .tabs is the phone bar (3 to 5 items), .side the desktop column. Mark the current one with aria-current="page". */
+  .tabs { position: fixed; z-index: 20; inset: auto 12px max(12px, env(safe-area-inset-bottom)); display: flex; gap: 4px; padding: 6px; border-radius: calc(var(--radius-md) + 6px); background: var(--color-surface); box-shadow: var(--shadow-lift); }
+  .tabs > * { flex: 1; display: grid; justify-items: center; gap: 2px; min-height: 48px; padding: 6px 4px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-text-muted); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .side { display: grid; gap: 2px; align-content: start; }
+  .side > a, .side > button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); font-weight: 600; text-decoration: none; cursor: pointer; }
+  :is(.tabs, .side) > :is(a, button):hover { background: var(--color-surface-2); color: var(--color-text); }
+  :is(.tabs, .side) > [aria-current="page"] { background: var(--color-accent-soft); color: var(--color-accent-text); }
+  :is(.tabs, .side) svg { width: 22px; height: 22px; }
+
+  /* Sheet: <dialog class="sheet"> opened with showModal(). Bottom sheet on phones, centred panel above. */
+  .sheet { width: 100%; max-width: 100%; max-height: 88dvh; margin: auto 0 0; padding: var(--space-5); padding-bottom: max(var(--space-5), env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-lift); overscroll-behavior: contain; opacity: 0; transform: translateY(40px); transition: opacity var(--time-base) var(--ease-out), transform var(--time-enter) var(--ease-out), overlay var(--time-enter) allow-discrete, display var(--time-enter) allow-discrete; }
+  .sheet[open] { opacity: 1; transform: none; }
+  @starting-style { .sheet[open] { opacity: 0; transform: translateY(40px); } }
+  .sheet::backdrop { background: rgb(0 0 0 / .45); }
+  @media (min-width: 640px) { .sheet { width: min(480px, 92vw); margin: auto; border-radius: var(--radius-lg); transform: translateY(12px) scale(.98); } }
+
+  /* Toast: put role="status" on the container once, then add the text. Offer Undo here instead of a confirm dialog. */
+  .toasts { position: fixed; z-index: 60; inset: auto 16px max(88px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+  .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; min-height: 48px; border-radius: var(--radius-md); background: var(--color-band); color: var(--color-on-band); box-shadow: var(--shadow-lift); pointer-events: auto; animation: rise var(--time-enter) var(--ease-spring); }
+  .toast .btn { background: color-mix(in oklab, var(--color-on-band), transparent 84%); color: inherit; }
+
+  /* Waiting, nothing, trouble */
+  .skeleton { border-radius: var(--radius-sm); background: linear-gradient(100deg, var(--color-surface-3) 35%, var(--color-surface-2) 50%, var(--color-surface-3) 65%) 0 / 300% 100%; color: transparent; animation: shimmer 1.6s linear infinite; }
+  .empty { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-6) 0; max-width: 44ch; }
+  .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--color-surface-3); }
+  .notice.danger { background: var(--color-danger-soft); color: var(--color-danger); }
+  .notice.warning { background: var(--color-warning-soft); color: var(--color-warning); }
+  .notice.success { background: var(--color-success-soft); color: var(--color-success); }
+  .notice .btn { margin-inline-start: auto; }
+
+  /* Data: rows separate by space and tier, not lines */
+  .table { width: 100%; border-collapse: separate; border-spacing: 0 2px; }
+  .table th { padding: 8px 12px; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; text-align: start; }
+  .table td { padding: 10px 12px; }
+  .table tbody tr:hover td { background: var(--color-surface-2); }
+  .table :is(td, th):first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+  .table :is(td, th):last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .table .n { text-align: end; }
+  .meter { height: 8px; border-radius: 999px; background: var(--color-surface-3); overflow: hidden; }
+  .meter > i { display: block; height: 100%; width: var(--value, 0%); border-radius: inherit; background: var(--color-accent); transition: width var(--time-enter) var(--ease-out); }
+
+  /* Fingers need 44px whatever the density says. */
+  @media (pointer: coarse) {
+    .btn, .input, .segments > *, .side > :is(a, button) { min-height: max(44px, var(--control)); }
+    .btn.icon { width: max(44px, var(--control)); }
+  }
+
+  @keyframes spin { to { rotate: 1turn; } }
+  @keyframes shimmer { to { background-position: -150% 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+}
+
+/* Reduced motion keeps gentle fades (they still explain the change) and drops movement and loops. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-property: opacity, background-color, color !important; scroll-behavior: auto !important; }
+}

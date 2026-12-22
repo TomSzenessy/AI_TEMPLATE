@@ -111,6 +111,10 @@ per surface, the screenshot list, findings, and `Verdict: pending`. Whoever
 looked at the images (you or the `critic` role) records findings and sets
 `Verdict: pass` or `Verdict: fix`; `fix` never clears anything.
 
+Before the gate, `ux-quality`'s `look.mjs <file or url>` is the fast inner loop: it
+works on a loose mockup file too, and reports measured defects (contrast from real
+pixels, targets, overflow, focus, dead buttons) beside its screenshots.
+
 The review gates outcomes, not commits ([when a check may block](./self-healing.md#when-a-check-may-block)):
 
 - **Per feature:** a must UI feature is `yes` only when its evidence cites

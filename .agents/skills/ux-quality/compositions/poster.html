@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poster</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- POSTER: the first viewport is one full-bleed picture with type set into it, like a printed poster.
+     Use for a site that sells one thing, event or place. Phone: same picture, recropped, type at the bottom.
+     Keep: type anchored to a corner, one action, real facts straight after. Replace: every data-slot. No centred stack, no card row. -->
+<style>
+  [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
+  .poster { position: relative; min-height: 94dvh; display: grid; grid-template-rows: auto 1fr auto; padding: var(--space-5); isolation: isolate; overflow: hidden; }
+  .poster > [data-slot] { position: absolute; inset: 0; z-index: -1; border-radius: 0; background: var(--color-band); color: var(--color-on-band-muted); }
+  .poster header { display: flex; align-items: center; gap: var(--space-5); }
+  .poster header a { color: inherit; text-decoration: none; font-weight: 600; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .poster header a:hover { text-decoration: underline; }
+  .poster header a:first-child { margin-inline-end: auto; }
+  .title { align-self: end; grid-row: 3; display: grid; gap: var(--space-5); }
+  .title .display { font-size: clamp(3rem, 10.5vw, 10rem); line-height: .92; letter-spacing: -.035em; max-width: 11ch; }
+  .facts { display: grid; gap: var(--space-6); padding: var(--space-8) var(--space-5); }
+  .facts dl { display: grid; gap: var(--space-5); }
+  .facts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .facts dd { margin: 0; font-size: var(--text-lg); }
+  @media (min-width: 900px) {
+    .poster { padding: var(--space-6) var(--space-7); }
+    .title { grid-template-columns: 1fr minmax(260px, 340px); align-items: end; }
+    .facts { grid-template-columns: 5fr 7fr; padding: var(--space-10) var(--space-7); }
+    .facts dl { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<section class="poster band">
+  <div data-slot>THE PICTURE: full-bleed drawing, photo or live data made from the dealt thing; keep it calm behind the type</div>
+  <header><a href="#top" id="top">Name</a><a href="#facts">Dates</a><a href="#book">Book</a></header>
+  <div class="title">
+    <h1 class="display">Say the thing plainly</h1>
+    <div><p>One sentence: who it is for and what happens.</p><p><br><a class="btn primary" href="#book">Do the one thing</a></p></div>
+  </div>
+</section>
+<main id="main">
+  <section class="facts" id="facts"><h2>The one claim people doubt</h2><dl><div><dt>When</dt><dd>Real fact</dd></div><div><dt>Where</dt><dd>Real fact</dd></div><div><dt>Price</dt><dd>Real fact</dd></div></dl></section>
+  <section class="facts" id="book"><h2>Do the one thing</h2><div data-slot>THE WORKING PART: the real picker or form, not a link to one</div></section>
+</main>
+</body>
+</html>

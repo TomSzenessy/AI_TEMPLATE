@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Split</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- SPLIT: the subject stays in view on one side while the other side changes with the question asked.
+     Use for list and detail, configure and preview, form and live result. Phone: subject shrinks to a strip on top.
+     Keep: every choice visibly changes the subject at once; choice kept in the URL. Replace: every data-slot. -->
+<style>
+  [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
+  .split { display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; }
+  .subject { position: sticky; top: 0; z-index: 2; height: 34dvh; background: var(--color-surface-2); padding: var(--space-4); }
+  .subject > [data-slot] { height: 100%; }
+  .panel { padding: var(--space-5); display: grid; align-content: start; gap: var(--space-6); min-width: 0; }
+  .choices { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .go { position: sticky; bottom: 12px; display: flex; align-items: center; gap: var(--space-4); padding: 10px 10px 10px 20px; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-lift); }
+  .go .btn { margin-inline-start: auto; }
+  @media (min-width: 900px) {
+    .split { grid-template-rows: none; grid-template-columns: minmax(0, 7fr) minmax(380px, 5fr); }
+    .subject { height: 100dvh; padding: var(--space-6); }
+    .panel { padding: var(--space-8) var(--space-7) var(--space-6); }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="split">
+  <section class="subject" aria-label="Preview"><div data-slot id="subject" aria-live="polite">THE SUBJECT: drawn from the current choice; redraw it on every change</div></section>
+  <main class="panel" id="main">
+    <div><h1>What they are deciding</h1><p class="muted">One line that helps them choose.</p></div>
+    <div class="choices" role="group" aria-label="Choice">
+      <button class="option" type="button" aria-pressed="true" data-choice="one"><strong>Recommended</strong><span class="small">What it changes</span></button>
+      <button class="option" type="button" aria-pressed="false" data-choice="two"><strong>Second</strong><span class="small">What it changes</span></button>
+    </div>
+    <div class="go"><output id="total">Result of the choice</output><button class="btn primary" type="button">Do the one thing</button></div>
+  </main>
+</div>
+<script>
+  const options = [...document.querySelectorAll('[data-choice]')];
+  function choose(id) {
+    options.forEach(o => o.setAttribute('aria-pressed', o.dataset.choice === id));
+    document.querySelector('#subject').dataset.choice = id;
+    history.replaceState(null, '', '#' + id);
+  }
+  options.forEach(o => o.addEventListener('click', () => choose(o.dataset.choice)));
+  if (options.some(o => '#' + o.dataset.choice === location.hash)) choose(location.hash.slice(1));
+</script>
+</body>
+</html>

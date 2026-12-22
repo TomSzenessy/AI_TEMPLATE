@@ -24,13 +24,20 @@ is missing, ask the owner the few blocking questions rather than fabricate
 one.
 
 ```bash
-# reference mode
-python3 .agents/skills/design-tokens/contrast.py reference/design/tokens.json
-# original mode
-python3 .agents/skills/design-tokens/contrast.py docs/design/tokens.json
-# original mode: fonts and colours that generators pick by default (warns only)
-python3 .agents/skills/ux-quality/check_tells.py docs/design/tokens.json
+D=docs/design                 # original mode; reference mode uses reference/design
+T=.agents/skills/design-tokens
+python3 $T/theme.py new --out $D --accent "#0f766e" --ground tinted --voice grotesque --fonts   # or --house
+python3 $T/theme.py css $D/tokens.json       # after editing the JSON; --tailwind for @theme
+python3 $T/contrast.py $D/tokens.json        # the gate, exits 1 on a failure
+python3 .agents/skills/ux-quality/check_tells.py $D/tokens.json   # default AI fonts and colours (warns)
 ```
+
+`theme.py` solves every text colour against every ground it can sit on, in both
+schemes, so start there instead of picking hex values by hand. Its choices are
+`--ground neutral|tinted|drenched`, `--voice`, `--shape`, `--scale`,
+`--density`, `--depth` and `--motion` (`theme.py new -h`); `--fonts` self-hosts the
+voice's open fonts, pinned by hash. For a new product,
+`ux-quality`'s `deal.py` proposes three sets.
 
 ## The rules
 
@@ -58,18 +65,19 @@ What you never take:
 Reference mode — from the screenshots (zoom in, use a colour picker on the
 user's machine). Original mode — from the confirmed design brief
 (`docs/design.md`): the chosen direction, mood words and any colours the owner
-already picked. When the brief is silent, use the template's defaults: the
-owner's look (Apple neutrals, Google-clear accents, depth from tiers and
-shadow, see `ux-quality`'s `references/visual-first.md`).
+already picked, passed to `theme.py`. When the brief is silent, a utility takes
+`--house` (Apple neutrals, system blue) and a branded product goes through
+`ux-quality` step 2. Depth comes from tiers and shadow either way.
 
 - **Colour roles**, not colours: bg, surface tiers (surface, surface-2,
-  surface-3), text, text-muted, accent, accent-text, on-accent, danger,
-  success, warning, focus, a `chart` set for graphs and legends, and a `dark`
+  surface-3), text, text-muted, accent, accent-hover, accent-text, accent-soft,
+  on-accent, danger, success, warning (each with a `-soft` tint), focus, a
+  full-bleed `band` with on-band and on-band-muted, a `chart` set for graphs and legends, and a `dark`
   group with the same roles. Original mode has no `border` role: separate with
   tiers, shadow and gap. Reference mode adds `border` or `border-input` only
   when the reference product really has them. Count the greys the app uses.
-- **Type scale**: sizes, line heights, weights. Snap to a scale (12, 14, 16,
-  20, 28, 40 is common). Note the font category, not the font file.
+- **Type scale**: sizes, line heights, weights, tracking. Snap to a scale (12,
+  14, 16, 20, 28, 40, 60 is common). Note the font category, not the font file.
 - **Spacing**: measure gaps between elements. It is almost always a 4 or 8
   base. Write the scale.
 - **Radius, shadow, motion**: two or three of each.
@@ -79,10 +87,10 @@ shadow, see `ux-quality`'s `references/visual-first.md`).
 ## Step 2: write the tokens
 
 Fill the mode's `tokens.json` (`reference/design/` or `docs/design/`). Keep the
-role names. brand-sweep only changes values. Generate the mode's
-`tokens.css` as custom properties
-and map them into the project's theme (Tailwind's theme where that is the
-stack) so components use `bg-surface text-muted`, never raw hex.
+role names. brand-sweep only changes values. `theme.py css` writes the mode's
+`tokens.css` with Tailwind v4 variable names (`--color-*`, `--text-*`), so
+components use `bg-surface text-text-muted` or `var(--color-surface)`, never
+raw hex.
 
 Add a `pairs` list for every text and background combination the app uses
 (including `["focus", "bg", "ui"]` for the focus ring), then:
@@ -123,7 +131,10 @@ Keyboard and screen reader behaviour is part of the spec.
 ## Step 4: build the primitives
 
 Build the components in code once, in isolation (a `/design` route or
-Storybook), before any screen. Use an accessible base if the stack has one
+Storybook), before any screen. `components.css` here is a working plain-CSS set
+(button, field, option, segments, switch, tabs, sheet, toast, skeleton, notice,
+table, meter) with every state on these tokens: use it as is for static pages
+and mockups, or as the state checklist for the stack's own library. Use an accessible base if the stack has one
 (Radix, shadcn/ui, React Aria). Screenshot the page. That is the design
 system check.
 

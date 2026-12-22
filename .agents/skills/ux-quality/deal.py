@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Deal three design directions that a model would not have picked by habit. Standard library only.
+
+    python3 deal.py --name "Night Bakery" --kind tool \\
+        --things "oven door, flour, delivery van, rye crust, timer bell, dough skin, peel, oven log, cooling rack, van queue" \\
+        --colours "crust #8a4b1f, oven glow #ff7a1a, steel #6f7c85, rye #4a3527, night window #1c2a44"
+
+The first ideas are the ones every similar product already uses. So you list things
+and colours from the product's own world, this script discards the first few, and deals
+the rest: a thing, a composition, a type voice and a surface treatment per direction.
+Same input, same deal; --round 2 deals again.
+"""
+
+import argparse
+import hashlib
+import random
+import re
+import shlex
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TOKENS = ".agents/skills/design-tokens"
+SKILL = ".agents/skills/ux-quality"
+SKIP_THINGS, SKIP_COLOURS = 3, 1
+COMPOSITIONS = {
+    "site": ("poster", "story", "ledger", "split", "instrument", "timeline"),
+    "app": ("instrument", "stack", "timeline", "split", "ledger", "canvas"),
+    "tool": ("timeline", "canvas", "split", "instrument", "ledger"),
+}
+FEEL = {  # knobs that suit each kind; theme.py owns what they mean
+    "site": {"scale": ("strong", "dramatic", "dramatic"), "density": ("regular", "airy", "regular"),
+             "ground": ("neutral", "tinted", "drenched")},
+    "app": {"scale": ("calm", "strong", "dramatic"), "density": ("regular", "regular", "airy"),
+            "ground": ("neutral", "tinted", "drenched")},
+    "tool": {"scale": ("calm", "strong", "strong"), "density": ("compact", "regular", "regular"),
+             "ground": ("neutral", "tinted", "neutral")},
+}
+VOICES = ("grotesque", "humanist", "geometric", "editorial", "bookish", "slab", "condensed", "rounded", "system")
+SHAPES, DEPTHS, MOTIONS = ("sharp", "soft", "round"), ("flat", "soft", "lifted"), ("crisp", "smooth", "springy")
+READS = {
+    "poster": "the first screen is one picture with the type set into it",
+    "story": "one picture stays and changes while short steps scroll past",
+    "ledger": "large typographic rows that open in place",
+    "split": "the subject stays in view while the other side changes it",
+    "instrument": "one live object fills the screen, controls touch it",
+    "timeline": "the time axis is the page",
+    "canvas": "a surface you move around, tools float on it",
+    "stack": "one thing at a time, answered, then the next",
+}
+
+
+def items(value):
+    seen, out = set(), []
+    for part in re.split(r"[,;\n]", value):
+        part = " ".join(part.split())
+        if part and part.lower() not in seen:
+            seen.add(part.lower())
+            out.append(part)
+    return out
+
+
+def parse_colours(value):
+    out = []
+    for item in items(value):
+        found = re.fullmatch(r"(.*?)\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})", item)
+        if not found:
+            raise ValueError(f"colour {item!r} needs a name and a hex value, for example 'kelp #4b5d16'")
+        out.append((found[1] or found[2], found[2]))
+    return out
+
+
+def strong(colour):
+    """An accent has to be findable: greys, blacks and whites are grounds, not accents."""
+    value = colour[1].lstrip("#")
+    channels = [int(c * 2, 16) for c in value] if len(value) == 3 else [int(value[i:i + 2], 16) for i in (0, 2, 4)]
+    return max(channels) - min(channels) >= 48
+
+
+def deal(name, kind, things, colours, brand=None, round_=1):
+    """Three directions that share nothing except the product."""
+    if len(things) < 10:
+        raise ValueError(f"list at least 10 things from the product's world ({len(things)} given); the first {SKIP_THINGS} are discarded")
+    vivid = [colour for colour in colours if strong(colour)]
+    if not brand and len(vivid) < 4:
+        raise ValueError(f"list at least 4 real colours from that world, or pass --brand ({len(vivid)} given with enough "
+                         "colour to be an accent; whites, blacks and greys do not count)")
+    seed = hashlib.sha256(repr((name, kind, things, colours, round_)).encode()).digest()
+    rng = random.Random(seed)
+
+    def three(options):
+        options = list(options)
+        rng.shuffle(options)
+        return options[:3]
+
+    objects = three(things[SKIP_THINGS:])
+    accents = [("brand", brand)] * 3 if brand else three(vivid[SKIP_COLOURS:])
+    columns = {"composition": three(COMPOSITIONS[kind]), "voice": three(VOICES), "shape": three(SHAPES),
+               "depth": three(DEPTHS), "motion": three(MOTIONS), **{k: three(v) for k, v in FEEL[kind].items()}}
+    return [{"thing": objects[i], "colour": accents[i], **{k: v[i] for k, v in columns.items()}} for i in range(3)]
+
+
+def render(name, directions, out):
+    lines = [f"Three directions for {name}. Finish each sentence before choosing.", ""]
+    for letter, d in zip("ABC", directions):
+        folder = f"{out}/{letter.lower()}"
+        knobs = " ".join(f"--{k} {d[k]}" for k in ("ground", "voice", "shape", "scale", "density", "depth", "motion"))
+        lines += [
+            f"{letter}. {d['thing'].upper()}, {d['composition']}: {READS[d['composition']]}.",
+            f"   \"[real data] is shown as [part of: {d['thing']}]; it changes when [the user does what].\"",
+            f"   accent {d['colour'][0]} {d['colour'][1]}, {d['voice']} type, {d['ground']} ground, {d['shape']} corners",
+            f"   python3 {TOKENS}/theme.py new --out {shlex.quote(folder)} --accent \"{d['colour'][1]}\" {knobs} --fonts",
+            f"   cp {TOKENS}/components.css {shlex.quote(folder)}/ && cp {SKILL}/compositions/{d['composition']}.html {shlex.quote(folder)}/index.html && cp {SKILL}/draw.js {shlex.quote(folder)}/",
+            "",
+        ]
+    return "\n".join(lines + [
+        "Choose with four questions, in this order:",
+        "  1. Does the main task get faster or clearer because of it? If it is only decoration, drop it.",
+        "  2. Could a competitor use it unchanged? Then it is not yours yet; make it more specific.",
+        "  3. Would someone describe it to a friend in one sentence?",
+        "  4. Does it still work at 390 px, with one item, with a hundred, and with no data?",
+        "You may swap one row between directions. If none survives, name odder things and run --round 2.",
+    ])
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--kind", required=True, choices=sorted(COMPOSITIONS), help="site: persuade or inform; app: personal task; tool: work all day")
+    ap.add_argument("--things", required=True, help="10+ objects, gestures, sounds, marks or measurements from the product's world, comma separated, in the order they came to mind")
+    ap.add_argument("--colours", "--colors", default="", help="4+ colours that really occur there, as 'name #hex', comma separated")
+    ap.add_argument("--brand", help="existing brand hex; used for every direction")
+    ap.add_argument("--round", type=int, default=1)
+    ap.add_argument("--out", default=".agent/mockups", help="folder the printed commands write to")
+    a = ap.parse_args(argv)
+    try:
+        directions = deal(a.name, a.kind, items(a.things), parse_colours(a.colours), a.brand, a.round)
+    except ValueError as error:
+        ap.error(str(error))
+    print(render(a.name, directions, a.out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

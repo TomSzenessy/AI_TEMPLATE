@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instrument</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<!-- INSTRUMENT: one live object is the screen; everything else reads it or adjusts it.
+     Use when one quantity, state or thing matters more than all others. Phone: object above, controls in the thumb zone.
+     Keep: the size gap between object and rest, controls touching the object. Replace: every data-slot. -->
+<style>
+  [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
+  .shell { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-5); padding: var(--space-5); }
+  header { display: flex; align-items: center; gap: var(--space-4); }
+  header nav { margin-inline-start: auto; }
+  main { display: grid; gap: var(--space-5); align-items: center; }
+  .object { min-height: 46dvh; }
+  .readout { font-size: clamp(3.5rem, 11vw, 9rem); line-height: .95; letter-spacing: -.035em; font-family: var(--font-display); font-weight: var(--text-display--font-weight); }
+  .controls { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .controls .primary { flex: 1; }
+  @media (min-width: 900px) {
+    .shell { padding: var(--space-6) var(--space-7); }
+    main { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(200px, .8fr); gap: var(--space-7); }
+    .object { min-height: 64dvh; }
+    .controls { justify-content: center; } .controls .primary { flex: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header><strong>Name</strong><nav><button class="btn ghost" type="button">History</button></nav></header>
+  <main id="main">
+    <div><h1 class="small muted">What this number is</h1><output class="readout" id="value">42</output><p class="muted">What it means right now, in one line</p></div>
+    <div class="object" data-slot>THE OBJECT: the dealt thing, drawn from live data, changed by dragging or by the controls</div>
+    <aside data-slot>Two or three small facts that explain the object</aside>
+  </main>
+  <div class="controls"><button class="btn" type="button" data-step="-1">Less</button><button class="btn" type="button" data-step="1">More</button><button class="btn primary" type="button">Do the one thing</button></div>
+</div>
+<script>
+  const value = document.querySelector('#value');
+  document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { value.textContent = Number(value.textContent) + Number(b.dataset.step); }));
+</script>
+</body>
+</html>
