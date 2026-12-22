@@ -65,7 +65,10 @@ translations, one screenshot, keep one. The first sketch is rarely the best.
 Signature alone first, on a blank page, with real data, until the screenshot
 is good. Then the quiet page around it. Built last, it becomes a small
 picture in a card, which is the usual way a good idea dies. Give it at least
-a third of the first view.
+a third of the first view. On a phone in an app or tool, at most half: the
+reason, the main action and the start of what comes next stay in view.
+Label its marks where they are (what this bar, tick or colour means, in the
+product's words), or it is wallpaper.
 
 **Commit** to the stage you were dealt, all the way: *night* (`.band`, one deep
 field), *flood* (`.flood`, the accent itself, bright) or *paper* (bare page,
