@@ -70,7 +70,7 @@ globalThis.Draw = (() => {
     return { left: face([x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]), right: face([x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]), top: face([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]) };
   }
 
-  /** A tone between two tokens: tone('--color-band', '--color-accent', .3). Layers of one family look rich. */
+  /** A tone between two tokens: tone('--color-bg', '--color-text', .3). Layers of one family look rich. */
   const tone = (from, to, amount) => `color-mix(in oklab, var(${from}), var(${to}) ${Math.round(amount * 100)}%)`;
 
   /** Fine paper or film grain over a drawing; append last. strength .04 to .12; x, y for a viewBox that does not start at 0. */

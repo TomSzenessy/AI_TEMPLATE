@@ -52,7 +52,7 @@
   .btn[aria-busy="true"] { pointer-events: none; }
   .btn[aria-busy="true"]::before { content: ""; width: 1em; height: 1em; border-radius: 50%; background: conic-gradient(transparent, currentColor); mask: radial-gradient(closest-side, transparent 68%, #000 72%); animation: spin .8s linear infinite; }
   @media (hover: hover) and (pointer: fine) {
-    .btn:not(:disabled, [aria-disabled="true"]):hover { background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 8%); }
+    .btn:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-surface-hover); }
     .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-accent-hover); box-shadow: var(--shadow-lift); }
     .btn.ghost:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-surface-2); }
     .btn.danger:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-danger); color: var(--color-surface); }
@@ -70,7 +70,7 @@
     transition: background-color var(--time-base) var(--ease-out);
   }
   .input::placeholder { color: var(--color-text-muted); opacity: 1; }
-  .input:hover { background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 5%); }
+  .input:hover { background: var(--color-surface-hover); }
   .input:focus-visible { background: var(--color-surface); outline-offset: 0; }
   .input[aria-invalid="true"] { background: var(--color-danger-soft); }
   .input:disabled { color: var(--color-text-muted); cursor: not-allowed; }
@@ -78,26 +78,41 @@
 
   /* Surface. Never put one inside another: group with space instead. */
   .card { background: var(--color-surface); border-radius: var(--radius-md); padding: var(--space-5); box-shadow: var(--shadow-rest); }
-  /* Everything inside a band is re-coloured for it, so fields, options, buttons and focus rings work there unchanged. */
-  .band {
+  /* Three ways to stage a first view: .band (deep), .flood (the accent itself, bright), or the bare page. Everything
+     inside a band or flood is re-coloured for it, so fields, options, buttons and focus rings work there unchanged. */
+  .band, .toast {
     background: var(--color-band); color: var(--color-on-band);
     --color-bg: var(--color-band); --color-text: var(--color-on-band); --color-text-muted: var(--color-on-band-muted);
     --color-surface: color-mix(in oklab, var(--color-band), var(--color-band-raised) 40%);
     --color-surface-2: color-mix(in oklab, var(--color-band), var(--color-band-raised) 70%);
-    --color-surface-3: var(--color-band-raised);
+    --color-surface-3: var(--color-band-raised); --color-surface-hover: var(--color-band-hover);
     --color-accent-soft: var(--color-on-band); --color-accent-text: var(--color-band); /* selected = inverted */
     --color-focus: var(--color-pop);
     --color-danger: var(--color-on-band-danger); --color-success: var(--color-on-band-success); --color-warning: var(--color-on-band-warning);
     --color-danger-soft: var(--color-band-raised); --color-success-soft: var(--color-band-raised); --color-warning-soft: var(--color-band-raised);
   }
-  .band :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) .muted { color: inherit; }
+  .flood {
+    background: var(--color-accent); color: var(--color-on-accent);
+    --color-bg: var(--color-accent); --color-text: var(--color-on-accent); --color-text-muted: var(--color-on-accent);
+    --color-surface: var(--color-accent-hover); --color-surface-2: var(--color-accent-hover); --color-surface-3: var(--color-accent-hover); --color-surface-hover: var(--color-accent);
+    --color-accent-soft: var(--color-on-accent); --color-accent-text: var(--color-accent); --color-focus: var(--color-on-accent);
+    --color-danger: var(--color-on-accent); --color-success: var(--color-on-accent); --color-warning: var(--color-on-accent);
+    --color-danger-soft: var(--color-accent-hover); --color-success-soft: var(--color-accent-hover); --color-warning-soft: var(--color-accent-hover);
+  }
+  :is(.band, .flood) :is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current], :has(:checked)) .muted { color: inherit; }
   .band .btn.primary { background: var(--color-pop); color: var(--color-on-pop); }
-  @media (hover: hover) and (pointer: fine) { .band .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-pop-hover); } }
-  .band a:not(.btn) { color: inherit; }
+  .flood .btn.primary { background: var(--color-on-accent); color: var(--color-accent); }
+  .band :is(.switch:checked, .meter > i) { background: var(--color-pop); }
+  .flood :is(.switch:checked, .meter > i) { background: var(--color-on-accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .band .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-pop-hover); }
+    .flood .btn.primary:not(:disabled, [aria-disabled="true"]):hover { background: var(--color-on-accent); color: var(--color-accent); box-shadow: var(--shadow-lift); }
+  }
+  :is(.band, .flood) a:not(.btn) { color: inherit; }
 
   /* Pickable card or row: a real <button> or <label> with a radio inside. Selected = tint, never an outline. */
   .option { display: grid; gap: 4px; width: 100%; padding: var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--color-surface-3); color: inherit; text-align: start; cursor: pointer; transition: background-color var(--time-base) var(--ease-out), transform var(--time-press) var(--ease-out); }
-  .option:hover { background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 7%); }
+  .option:hover { background: var(--color-surface-hover); }
   .option:active { transform: scale(.985); }
   .option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], :has(:checked)) { background: var(--color-accent-soft); color: var(--color-accent-text); }
   .option:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -114,11 +129,11 @@
   .chip.warning { background: var(--color-warning-soft); color: var(--color-warning); }
   .chip.danger { background: var(--color-danger-soft); color: var(--color-danger); }
 
-  /* Switch: <input type="checkbox" role="switch" class="switch"> */
+  /* Switch: <input type="checkbox" role="switch" class="switch"> inside a <label> that is 44px high, so the whole row toggles it. */
   .switch { appearance: none; position: relative; flex: none; width: 52px; height: 32px; border-radius: 999px; background: color-mix(in oklab, var(--color-surface-3), var(--color-text) 30%); cursor: pointer; transition: background-color var(--time-base) var(--ease-out); }
   .switch::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform var(--time-base) var(--ease-spring); }
-  .switch:checked { background: var(--color-accent); }
-  .switch:checked::before { transform: translateX(20px); }
+  .switch:checked { background: var(--color-accent-text); }
+  .switch:checked::before { transform: translateX(20px); background: var(--color-surface); }
   .switch:hover { filter: brightness(1.06); }
 
   /* Navigation: .tabs is the phone bar (3 to 5 items), .side the desktop column. Mark the current one with aria-current="page". */
@@ -141,8 +156,7 @@
 
   /* Toast: put role="status" on the container once, then add the text. Offer Undo here instead of a confirm dialog. */
   .toasts { position: fixed; z-index: 60; inset: auto 16px max(88px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 8px; pointer-events: none; }
-  .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; min-height: 48px; border-radius: var(--radius-md); background: var(--color-band); color: var(--color-on-band); box-shadow: var(--shadow-lift); pointer-events: auto; animation: rise var(--time-enter) var(--ease-spring); }
-  .toast .btn { background: color-mix(in oklab, var(--color-on-band), transparent 84%); color: inherit; }
+  .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; min-height: 48px; border-radius: var(--radius-md); box-shadow: var(--shadow-lift); pointer-events: auto; animation: rise var(--time-enter) var(--ease-spring); }
 
   /* Waiting, nothing, trouble */
   .skeleton { border-radius: var(--radius-sm); background: linear-gradient(100deg, var(--color-surface-3) 35%, var(--color-surface-2) 50%, var(--color-surface-3) 65%) 0 / 300% 100%; color: transparent; animation: shimmer 1.6s linear infinite; }
@@ -162,7 +176,7 @@
   .table :is(td, th):last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
   .table .n { text-align: end; }
   .meter { height: 8px; border-radius: 999px; background: var(--color-surface-3); overflow: hidden; }
-  .meter > i { display: block; height: 100%; width: var(--value, 0%); border-radius: inherit; background: var(--color-accent); transition: width var(--time-enter) var(--ease-out); }
+  .meter > i { display: block; height: 100%; width: var(--value, 0%); border-radius: inherit; background: var(--color-accent-text); transition: width var(--time-enter) var(--ease-out); }
 
   /* Fingers need 44px whatever the density says. */
   @media (pointer: coarse) {

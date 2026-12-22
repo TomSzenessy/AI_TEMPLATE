@@ -44,7 +44,7 @@ from the product's own world, then:
 python3 .agents/skills/ux-quality/deal.py --name "..." --kind site|app|tool --things "..." --colours "name #hex, ..."
 ```
 
-Whites, blacks and greys do not count as colours. It deals three directions (thing, composition, type voice, colour, surface)
+Whites, blacks and greys do not count as colours. It deals three directions (thing, composition, type, stage, colour)
 and prints the commands to start each. Finish each sentence, pick with its
 four questions. For the owner, render two or three as mockups; working alone,
 choose one and say why in `docs/design.md`.

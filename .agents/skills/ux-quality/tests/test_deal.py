@@ -31,7 +31,7 @@ class DealTests(unittest.TestCase):
             for round_ in range(1, 6):
                 dealt = deal.deal("Low Water", kind, THINGS, COLOURS, round_=round_)
                 self.assertEqual(len(dealt), 3)
-                for key in ("thing", "colour", "composition", "voice", "shape", "depth", "motion"):
+                for key in ("thing", "colour", "composition", "voice", "shape", "depth", "motion", "stage"):
                     self.assertEqual(len({str(d[key]) for d in dealt}), 3, key)
                 self.assertTrue({d["thing"] for d in dealt}.isdisjoint(THINGS[: deal.SKIP_THINGS]))
                 self.assertTrue({d["colour"] for d in dealt}.isdisjoint([COLOURS[0], VIVID[0]]))

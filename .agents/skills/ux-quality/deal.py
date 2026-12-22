@@ -7,7 +7,8 @@
 
 The first ideas are the ones every similar product already uses. So you list things
 and colours from the product's own world, this script discards the first few, and deals
-the rest: a thing, a composition, a type voice and a surface treatment per direction.
+the rest: a thing, a composition, a type voice, a place for the colour and a surface treatment per
+direction.
 Same input, same deal; --round 2 deals again.
 """
 
@@ -39,6 +40,11 @@ FEEL = {  # knobs that suit each kind; theme.py owns what they mean
 }
 VOICES = ("grotesque", "humanist", "geometric", "editorial", "bookish", "slab", "condensed", "rounded", "system")
 SHAPES, DEPTHS, MOTIONS = ("sharp", "soft", "round"), ("flat", "soft", "lifted"), ("crisp", "smooth", "springy")
+STAGES = {  # where the colour lives in the first view; without this every page ends up on one dark band
+    "night": 'the first view is one deep field: class="band", one bright pop on it',
+    "flood": 'the first view is filled with the accent itself, bright, ink or white on it: class="flood"',
+    "paper": "no coloured field at all: the bare page, very large type, the drawing in ink and accent",
+}
 READS = {
     "poster": "the first screen is one picture with the type set into it",
     "story": "one picture stays and changes while short steps scroll past",
@@ -113,7 +119,7 @@ def deal(name, kind, things, colours, brand=None, round_=1):
     objects = three(things[SKIP_THINGS:])
     accents = [("brand", brand)] * 3 if brand else three(vivid[SKIP_COLOURS:])
     columns = {"composition": three(COMPOSITIONS[kind]), "voice": three(VOICES), "shape": three(SHAPES),
-               "depth": three(DEPTHS), "motion": three(MOTIONS), **{k: three(v) for k, v in FEEL[kind].items()}}
+               "depth": three(DEPTHS), "motion": three(MOTIONS), "stage": three(STAGES), **{k: three(v) for k, v in FEEL[kind].items()}}
     return [{"thing": objects[i], "colour": accents[i], "pop": pop_for(accents[i], vivid), **{k: v[i] for k, v in columns.items()}} for i in range(3)]
 
 
@@ -128,6 +134,7 @@ def render(name, directions, out):
             f"{letter}. {d['thing'].upper()}, {d['composition']}: {READS[d['composition']]}.",
             f"   \"[real data] is shown as [part of: {d['thing']}]; it changes when [the user does what].\"",
             f"   accent {d['colour'][0]} {d['colour'][1]}" + (f", pop {d['pop'][0]} {d['pop'][1]}" if d["pop"] else "") + f", {d['voice']} type, {d['ground']} ground, {d['shape']} corners",
+            f"   {d['stage']}: {STAGES[d['stage']]}",
             f"   python3 {TOKENS}/theme.py new --out {shlex.quote(folder)} --accent \"{d['colour'][1]}\" {knobs} --fonts",
             f"   cp {TOKENS}/components.css {shlex.quote(folder)}/ && cp {SKILL}/compositions/{d['composition']}.html {shlex.quote(folder)}/index.html && cp {SKILL}/draw.js {shlex.quote(folder)}/",
             "",

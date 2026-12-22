@@ -19,16 +19,24 @@ button{min-height:48px;padding:12px 24px;border:0;background:#0f5f59;color:#fff;
 button:hover{background:#0a4642}button:focus-visible{outline:2px solid #0f5f59;outline-offset:2px}
 </style></head><body><h1>Low tide at 10:42</h1><p id="p">Six places left.</p>
 <button type="button" onclick="p.textContent='Booked'">Book 2 places</button></body></html>"""
+# Correct pages that once produced false alarms: scrolled lists, canvas buttons, hash routes, a stray %, a strict CSP.
+ODD = CLEAN.replace("<title>", """<meta http-equiv="Content-Security-Policy" content="style-src 'unsafe-inline'"><title>""").replace("</body>", """
+<div style="height:120px;overflow-y:auto"><ul>""" + "".join(f"<li>Walk number {n}</li>" for n in range(30)) + """</ul></div><p>Under the list</p>
+<div style="display:flex;overflow-x:auto;width:240px">""" + "".join(f'<b style="flex:0 0 200px">Beach {n}</b>' for n in range(6)) + """</div><p>Under the strip</p>
+<canvas id="c" width="200" height="60" aria-label="Tide"></canvas>
+<button type="button" onclick="c.getContext('2d').fillRect(0,0,99,60)">Paint the tide</button>
+<button type="button" id="fit">Fit</button><script>fit.addEventListener('click', () => {})</script>
+<p><label style="padding:12px;display:inline-flex"><input type="checkbox" role="switch"> Alerts</label> <a href="#/orders">Orders</a> <a id="50%off" href="#50%off">Half price</a></p></body>""")
 BROKEN = HEAD + """
 body{margin:0;font:16px/1.5 sans-serif;color:#111}.pale{color:#bbb}.wide{width:900px}
-button{font:inherit;padding:0;border:0;background:none}button:focus{outline:none}
+button{font:inherit;padding:0;border:0;background:none}button:focus{outline:none}.ghost:focus{outline:2px solid #fff}input::placeholder{color:#ccc}
 .pic{position:relative}.pic i{position:absolute;inset:0;background:linear-gradient(#fff,#eee)}.pic b{position:relative;color:#fff}
 .clip{overflow:hidden;margin:0 40px}.clip b{margin-left:-24px}
 .spin{width:20px;height:20px;background:red;animation:s 1s linear infinite}@keyframes s{to{rotate:1turn}}
 </style></head><body><h1>Title</h1><p class="pale">Pale words</p><div class="wide">Wide</div>
 <div class="pic"><i></i><b>Over a picture</b></div><div class="spin"></div><div class="clip"><b>Sliced away</b></div><div data-slot>left over</div>
-<button type="button">Nothing</button><button type="button"><svg width="10" height="10"></svg></button>
-<input placeholder="Email"><a href="#nowhere">Lost</a><img src="missing.png"></body></html>"""
+<button type="button" style="margin-top:1200px">Nothing</button><button type="button"><svg width="10" height="10"></svg></button>
+<button type="button" class="ghost" onclick="this.remove()">White ring</button><input placeholder="Email"><a href="#nowhere">Lost</a><img src="missing.png"></body></html>"""
 
 
 def inspect(page: str) -> tuple[int, list[dict], str]:
@@ -44,10 +52,11 @@ def inspect(page: str) -> tuple[int, list[dict], str]:
 
 @needs_node
 class LookTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.code, self.findings, error = inspect(CLEAN)
-        if self.code == 2 and ("Playwright not found" in error or "No browser" in error):
-            self.skipTest("needs Playwright and a browser on this machine")
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.code, cls.findings, error = inspect(CLEAN)
+        if cls.code == 2 and ("Playwright not found" in error or "No browser" in error):
+            raise unittest.SkipTest("needs Playwright and a browser on this machine")
 
     def test_clean_page_has_no_failures(self) -> None:
         self.assertEqual((self.code, [f for f in self.findings if f["level"] == "FAIL"]), (0, []))
@@ -60,6 +69,20 @@ class LookTests(unittest.TestCase):
                               "no name", "text at the edge", "dead link", "image without alt", "small target", "input under 16px", "cut-off text"}, rules)
         pale = {f["where"] for f in findings if f["rule"] == "contrast"}
         self.assertTrue(any("Over a picture" in where for where in pale), "text over a gradient must be measured from pixels")
+        self.assertTrue(any(where.startswith("input") for where in pale), "a pale placeholder is text too")
+        self.assertIn('button "White ring"', {f["where"] for f in findings if f["rule"] == "invisible focus"})
+
+    def test_an_opening_dialog_is_reported_and_the_page_behind_it_still_inspected(self) -> None:
+        page = CLEAN.replace("</body>", """<p style="color:#ccc">Behind the dialog</p><dialog id="d"><p>Who are you?</p>
+<button type="button" onclick="d.close()">Ana</button></dialog><script>d.showModal()</script></body>""")
+        found = {(f["rule"], f["where"]) for f in inspect(page)[1]}
+        self.assertIn("opens on a dialog", {rule for rule, _ in found})
+        self.assertIn(("contrast", 'p "Behind the dialog"'), found)
+
+    def test_correct_but_unusual_pages_do_not_fail(self) -> None:
+        code, findings, error = inspect(ODD)
+        self.assertEqual((code, [f for f in findings if f["level"] == "FAIL"]), (0, []), error)
+        self.assertIn('"Fit"', {f["where"] for f in findings if f["rule"] == "silent control"})
 
 
 DRAW = """

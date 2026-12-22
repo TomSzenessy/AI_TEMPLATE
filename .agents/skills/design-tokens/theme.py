@@ -114,16 +114,18 @@ def scheme(accent, ground, dark, pop=None):
     grey = base_c < 0.03  # a neutral accent (ink, graphite) stays neutral
     tint = 0.0 if grey else GROUNDS[ground][dark]
     if dark:
-        tiers = [oklch(l, tint, hue) for l in (0.17, 0.225, 0.275, 0.33)]
+        tiers = [oklch(l, tint, hue) for l in (0.17, 0.225, 0.275, 0.33, 0.37)]
         text = oklch(0.96, min(tint, 0.01), hue)
     else:
         page = {"neutral": 0.97, "tinted": 0.962, "drenched": 0.925}[ground]
         lift = {"neutral": 1.0, "tinted": 0.995, "drenched": 0.972}[ground]
         tiers = [oklch(page, tint, hue), oklch(lift, tint * 0.25, hue),
-                 oklch(page - 0.012, tint, hue), oklch(page - 0.05, tint * 1.15, hue)]
+                 oklch(page - 0.012, tint, hue), oklch(page - 0.05, tint * 1.15, hue),
+                 oklch(page - 0.085, tint * 1.2, hue)]
         text = oklch(0.22, 0.0 if grey else 0.02, hue)
     toward = 0.004 if dark else -0.004
-    colour = {"bg": tiers[0], "surface": tiers[1], "surface-2": tiers[2], "surface-3": tiers[3], "text": text}
+    colour = {"bg": tiers[0], "surface": tiers[1], "surface-2": tiers[2], "surface-3": tiers[3], "surface-hover": tiers[4],
+              "text": text}
     muted_start = 0.70 if dark else 0.52
     colour["text-muted"] = solve(muted_start, min(max(tint, 0.0 if grey else 0.012), 0.04), hue, tiers, AA, toward)
 
@@ -159,10 +161,12 @@ def scheme(accent, ground, dark, pop=None):
     paper = 0.0 if deep_c < 0.03 else 0.012
     colour["band"] = oklch(0.27 if dark else 0.31, band_c, deep_h)
     colour["band-raised"] = oklch(0.37 if dark else 0.41, band_c, deep_h)  # controls and selected rows on it
+    colour["band-hover"] = oklch(0.4 if dark else 0.44, band_c, deep_h)
     colour["on-band"] = oklch(0.97, paper, deep_h)
-    colour["on-band-muted"] = solve(0.76, paper * 3, deep_h, [colour["band"], colour["band-raised"]], AA, 0.004)
+    band_tiers = [colour["band"], colour["band-raised"], colour["band-hover"]]
+    colour["on-band-muted"] = solve(0.76, paper * 3, deep_h, band_tiers, AA, 0.004)
     for name, (h, c) in STATUS.items():
-        colour["on-band-" + name] = solve(0.72, c, h, [colour["band"], colour["band-raised"]], AA, 0.004)
+        colour["on-band-" + name] = solve(0.72, c, h, band_tiers, AA, 0.004)
     pop_l, pop_c, pop_h = to_oklch(bright) if bright else (0.84, base_c, hue)
     kept = norm_hex(bright) if bright else ""
     colour["pop"] = kept if kept and ratio(kept, colour["band"]) >= AA else solve(pop_l, pop_c, pop_h, [colour["band"]], AA, 0.004)
@@ -175,12 +179,12 @@ def scheme(accent, ground, dark, pop=None):
 def pairs():
     rows = []
     for role in ("text", "text-muted", "accent-text", "danger", "success", "warning"):
-        rows += [[role, tier] for tier in ("bg", "surface", "surface-2", "surface-3")]
+        rows += [[role, tier] for tier in ("bg", "surface", "surface-2", "surface-3", "surface-hover")]
     rows += [["focus", tier, "ui"] for tier in ("bg", "surface", "surface-2")]
-    rows += [["on-accent", "accent"], ["on-accent", "accent-hover"], ["on-band", "band"], ["on-band-muted", "band"],
-             ["on-band", "band-raised"], ["on-band-muted", "band-raised"],
-             ["pop", "band"], ["on-pop", "pop"], ["on-pop", "pop-hover"]]
-    rows += [["on-band-" + name, tier] for name in STATUS for tier in ("band", "band-raised")]
+    rows += [["on-accent", "accent"], ["on-accent", "accent-hover"]]
+    rows += [[role, tier] for role in ("on-band", "on-band-muted", *("on-band-" + name for name in STATUS))
+             for tier in ("band", "band-raised", "band-hover")]
+    rows += [["pop", "band"], ["on-pop", "pop"], ["on-pop", "pop-hover"]]
     rows += [[role + "-text" if role == "accent" else role, role + "-soft"]
              for role in ("accent", "danger", "success", "warning")]
     return rows + [["dark-" + a, "dark-" + b, *rest] for a, b, *rest in rows]

@@ -9,10 +9,11 @@ right: `const { el, edge, curve, tone, scatter, box, grain, tween } = Draw;`
 1. **Big and cropped.** Let it bleed off at least one side of its area. A
    complete little picture floating in the middle looks like clip art.
 2. **Layers of one colour family.** 5 to 8 layers, each a `tone()` step from
-   the last, far = close to the background. On a band, step
-   from `--color-band` towards `--color-on-band`, never towards the other hue:
-   two hues mixed make mud. One other hue appears once, on the
-   thing that matters: `--color-pop` on a band, the accent on the page.
+   the last, far = close to the background. Step from
+   `--color-bg` towards `--color-text` (inside a band or flood these change
+   with it), never towards the other hue: two hues mixed make mud. One other hue appears once, on the
+   thing that matters: `--color-pop` on a band, `--color-on-accent`
+   on a flood, the accent on paper.
 3. **Many small marks from data.** 60 boats, 200 crumbs, 1 tick per minute.
    Quantity with small seeded variation reads as detail.
 4. **One light.** Everything lighter on the same side; one soft radial
@@ -44,8 +45,8 @@ function draw(level) {                                            // level 0..1,
   svg.replaceChildren(
     ...[0, 1, 2, 3, 4].map(i => el('path', {
       d: curve(edge(W, y + i * 46, 16 - i * 2, 'layer' + i, .4), H),
-      style: `fill:${tone('--color-band', '--color-on-band', .42 - i * .09)}` })),
-    ...Array.from({ length: 13 }, (_, i) => el('rect', { x: 40, y: H - 40 - i * 48, width: i % 4 ? 14 : 28, height: 3, style: 'fill:var(--color-on-band)' })),
+      style: `fill:${tone('--color-bg', '--color-text', .42 - i * .09)}` })),
+    ...Array.from({ length: 13 }, (_, i) => el('rect', { x: 40, y: H - 40 - i * 48, width: i % 4 ? 14 : 28, height: 3, style: 'fill:var(--color-text)' })),
     grain(W, H));
 }
 let level = 0;

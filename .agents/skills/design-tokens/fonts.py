@@ -5,6 +5,7 @@ they are written, so a changed file on the CDN is refused rather than shipped.
 """
 
 import hashlib
+import http.client
 import urllib.request
 from pathlib import Path
 
@@ -51,7 +52,7 @@ def fetch(folder, tokens, opener=urllib.request.urlopen):
             try:
                 with opener(f"{HOST}{package}/files/{name}.woff2", timeout=20) as reply:
                     data = reply.read(2_000_000)
-            except OSError as error:
+            except (OSError, http.client.HTTPException) as error:
                 problems.append(f"{family}: {error}")
                 continue
             if hashlib.sha256(data).hexdigest() != digest:

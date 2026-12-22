@@ -1,4 +1,5 @@
 import hashlib
+import http.client
 import io
 import itertools
 import json
@@ -39,6 +40,27 @@ class Theme(unittest.TestCase):
             colour = theme.build(pair[0], pop=pair[1])["color"]
             self.assertEqual((colour["accent"], colour["pop"]), (pair[0], "#ffb224"))
             self.assertLess(abs(theme.to_oklch(colour["band"])[2] - theme.to_oklch("#0f766e")[2]), 12)
+
+    def test_the_declared_pairs_cover_what_the_components_really_combine(self):
+        with open(os.path.join(ROOT, "tokens.json"), encoding="utf-8") as fh:
+            template = json.load(fh)
+        self.assertEqual(template["pairs"], theme.pairs())
+        self.assertEqual(theme.failures(template), [])
+        listed = {tuple(row[:2]) for row in theme.pairs()}
+        for text in ("text", "text-muted", "accent-text", "danger", "success", "warning"):
+            for ground in ("bg", "surface", "surface-2", "surface-3", "surface-hover"):
+                self.assertIn((text, ground), listed)
+        for text in ("on-band", "on-band-muted", "on-band-danger", "on-band-success", "on-band-warning"):
+            for ground in ("band", "band-raised", "band-hover"):
+                self.assertIn((text, ground), listed)
+        self.assertLessEqual({("on-accent", "accent"), ("on-accent", "accent-hover"), ("on-pop", "pop"), ("on-pop", "pop-hover"),
+                              ("pop", "band")}, listed)
+
+    def test_hover_grounds_are_solved_tokens_not_mixes(self):
+        with open(os.path.join(ROOT, "components.css"), encoding="utf-8") as fh:
+            for line in fh:
+                if ":hover" in line and "color-mix" in line:
+                    self.assertIn("transparent", line)  # over a solved tier it stays between two solved tiers
 
     def test_accent_is_kept_when_text_already_reads_on_it(self):
         self.assertEqual(theme.build("#0f766e")["color"]["accent"], "#0f766e")
@@ -96,6 +118,10 @@ class Theme(unittest.TestCase):
             wrong = fonts.fetch(folder, tokens, lambda url, timeout: io.BytesIO(b"not the font"))
             self.assertIn("pinned hash", wrong[0])
             self.assertEqual((os.listdir(folder), fonts.faces(folder, tokens)), ([], ""))
+
+            def cut_short(url, timeout):
+                raise http.client.IncompleteRead(b"half")
+            self.assertIn("IncompleteRead", fonts.fetch(folder, tokens, cut_short)[0])
 
             def offline(url, timeout):
                 raise OSError("no network")

@@ -64,16 +64,19 @@ is good. Then the quiet page around it. Built last, it becomes a small
 picture in a card, which is the usual way a good idea dies. Give it at least
 a third of the first view.
 
-**Commit.** Full-bleed, cropped by an edge, in deep `band` colour or on the
-bare page, with the headline set into it. A line chart inside a white rounded
+**Commit** to the stage you were dealt, all the way: *night* (`.band`, one deep
+field), *flood* (`.flood`, the accent itself, bright) or *paper* (bare page,
+huge type, ink). Full-bleed, cropped by an edge, headline set into it. Do not
+drift back to a dark band with the headline top left because it feels safe:
+that is this kit's own cliche. Let the composition place the headline. A line chart inside a white rounded
 card is a widget, not a signature. If the obvious data (a tide, a route, a
 schedule) must be shown, show it *as the dealt thing at that scale*: the
 beach itself with the water where it will stand at 11:40, not a sine curve.
 
 Everything near it goes quiet: one accent, no second illustration style, no
-competing motion. Inside the band one other hue from the same world, `pop`,
-marks the thing that matters and the main button; in a single hue the picture
-stays flat.
+competing motion. On a band one other hue from the same world, `pop`,
+marks the thing that matters and the main button; on a flood that is the
+opposite of the fill, on paper the accent.
 
 ## 6. Keep the voice whole
 

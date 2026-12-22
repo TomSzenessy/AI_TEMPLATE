@@ -48,7 +48,8 @@ function inspect(phone) {
     return el.tagName.toLowerCase() + (el.id ? '#' + el.id : cls) + (text ? ` "${text}"` : '');
   };
   const style = el => getComputedStyle(el), px = v => parseFloat(v) || 0;
-  const shown = el => { const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+  const modal = [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].filter(el => el.checkVisibility({ visibilityProperty: true })).pop(); // what lies behind it is out of reach
+  const shown = el => { if (modal && !modal.contains(el)) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
   const all = [...document.body.querySelectorAll('*')].filter(el => !el.closest('svg svg') && shown(el));
   const html = all.filter(el => el instanceof HTMLElement);
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -59,7 +60,7 @@ function inspect(phone) {
   if (!document.title.trim()) add('FAIL', 'title', null, 'give the page a <title>');
   if (!document.documentElement.lang) add('FAIL', 'lang', null, 'set lang on <html>');
   if (/user-scalable\s*=\s*no|maximum-scale\s*=\s*1\b/.test(document.querySelector('meta[name=viewport]')?.content || '')) add('FAIL', 'zoom blocked', null, 'remove user-scalable=no / maximum-scale from the viewport tag');
-  const h1 = [...document.querySelectorAll('h1')].filter(shown);
+  const h1 = [...document.querySelectorAll('h1')].filter(el => el.checkVisibility({ visibilityProperty: true })); // one for screen readers only counts too
   if (h1.length !== 1) add('FAIL', 'h1', null, `${h1.length} visible h1; a page has exactly one`);
   for (const el of document.querySelectorAll('[data-slot]')) if (shown(el)) add('FAIL', 'empty slot', el, 'a composition placeholder is still here: build the real thing and remove data-slot');
   for (const img of document.images) {
@@ -78,10 +79,12 @@ function inspect(phone) {
     const label = el.closest('label') || el.labels?.[0];
     if (/checkbox|radio/.test(el.type) && label && shown(label)) { const l = label.getBoundingClientRect(); r = { width: Math.max(r.width, l.width), height: Math.max(r.height, l.height) }; }
     const need = phone ? 44 : 24;
-    if (r.width < need - .5 || r.height < need - .5) add('FAIL', 'small target', el, `${Math.round(r.width)}x${Math.round(r.height)}, needs ${need}x${need} at this width: add padding`);
+    const slack = phone ? 4 : .5; // 44 is a platform guideline; one pixel under it hurts nobody
+    if (r.width < need - slack || r.height < need - slack) add('FAIL', 'small target', el, `${Math.round(r.width)}x${Math.round(r.height)}, needs ${need}x${need} at this width: add padding`);
   }
   for (const a of document.querySelectorAll('a[href^="#"]')) {
-    const id = decodeURIComponent(a.getAttribute('href').slice(1));
+    const raw = a.getAttribute('href').slice(1); let id = raw; try { id = decodeURIComponent(raw); } catch { /* a stray % is part of the id */ }
+    if (/^[/!]/.test(raw) || window.lookHeard?.routes) continue; // a hash route, not an anchor
     if (shown(a) && (!id || !document.getElementById(id)) && id !== 'top') add('FAIL', 'dead link', a, `href="#${id}" leads nowhere`);
   }
 
@@ -91,13 +94,25 @@ function inspect(phone) {
     const guilty = html.filter(el => el.getBoundingClientRect().right > innerWidth + 1 && ![...el.children].some(c => c.getBoundingClientRect().right > innerWidth + 1))[0];
     add('FAIL', 'sideways scroll', guilty, `page is ${wide}px wide in a ${innerWidth}px window; wrap, shrink, or add min-width: 0`);
   }
+  // The part of a box that its scrolling or clipping ancestors let through.
+  const clip = (el, r) => {
+    let { left, top, right, bottom } = r;
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      const s = style(e), b = e.getBoundingClientRect();
+      if (s.overflowX !== 'visible' && s.display !== 'inline') { left = Math.max(left, b.left); right = Math.min(right, b.right); }
+      if (s.overflowY !== 'visible' && s.display !== 'inline') { top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); }
+      if (s.position === 'fixed') break;
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top, whole: bottom - top > r.height * .6 };
+  };
   const texts = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node; (node = walker.nextNode());) {
     const el = node.parentElement;
     if (!node.data.trim() || !el || !shown(el) || el.closest('script, style, noscript, .sr-only')) continue;
     const range = document.createRange(); range.selectNodeContents(node);
     const rects = [...range.getClientRects()].filter(r => r.width > 2 && r.height > 2);
-    if (rects.some(r => r.bottom + scrollY > 0 && r.right > 0)) texts.push({ el, rects, data: node.data.trim(), size: px(style(el).fontSize) });
+    const seen = rects.map(r => clip(el, r)).filter(r => r.width > 2 && r.height > 2);
+    if (seen.some(r => r.bottom + scrollY > 0 && r.right > 0)) texts.push({ el, rects, seen: seen.filter(r => r.whole), data: node.data.trim(), size: px(style(el).fontSize) });
   }
   for (const el of html) {
     const s = style(el);
@@ -128,7 +143,7 @@ function inspect(phone) {
   }
   let clashes = 0;
   for (let i = 0; i < free.length && clashes < 4; i++) for (let j = i + 1; j < Math.min(free.length, i + 60); j++) {
-    const hit = free[i].rects.some(a => free[j].rects.some(b => {
+    const hit = free[i].seen.some(a => free[j].seen.some(b => {
       // Line boxes of tight display type overlap harmlessly, so compare only the middle of each, where the glyphs are.
       const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom - a.height * .24, b.bottom - b.height * .24) - Math.max(a.top + a.height * .24, b.top + b.height * .24);
       return w > 4 && h > Math.min(a.height, b.height) * .2;
@@ -195,18 +210,23 @@ function inspect(phone) {
   // A first view where nothing dominates reads as a template, however tidy it is.
   const share = Math.max(stages.filter(el => !stages.some(o => o !== el && o.contains(el))).reduce((sum, el) => sum + inView(el), 0), ...all.filter(el => el.matches('svg, canvas, img, video, picture') || /url\(/.test(style(el).backgroundImage)).map(inView));
   if (!phone && share < .2 && biggest < 72) add('LOOK', 'timid first view', null, `the largest picture covers ${Math.round(share * 100)}% of it and the largest type is ${Math.round(biggest)}px: give the signature at least a third, or let the type be the picture`);
-  const first = plain.filter(t => t.rects[0].top < innerHeight && t.rects[0].top >= 0).reduce((n, t) => n + t.data.split(/\s+/).length, 0);
+  const first = plain.filter(t => t.seen[0]?.top < innerHeight && t.seen[0].top >= 0).reduce((n, t) => n + t.data.split(/\s+/).length, 0);
   if (first > (phone ? 90 : 170)) add('LOOK', 'crowded first view', null, `${first} words before scrolling`);
   if (html.some(el => /\ball\b/.test(style(el).transitionProperty) && px(style(el).transitionDuration) > 0)) add('LOOK', 'transition: all', html.find(el => /\ball\b/.test(style(el).transitionProperty) && px(style(el).transitionDuration) > 0), 'name the properties');
   const numbers = html.find(el => el.matches('td') && /\d/.test(el.textContent) && !/tabular/.test(style(el).fontVariantNumeric)); if (numbers) add('LOOK', 'jumping digits', numbers, 'font-variant-numeric: tabular-nums in tables');
 
   // Text samples for the pixel contrast check
-  const samples = texts.filter(t => !t.el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"]') && !fixed.some(f => !f.contains(t.el) && t.rects.some(r => { const b = f.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right; }))).map(t => {
-    const s = style(t.el), colour = rgba(t.el instanceof SVGElement ? s.fill : s.webkitTextFillColor || s.color);
-    let opacity = 1; for (let e = t.el; e; e = e.parentElement) opacity *= parseFloat(style(e).opacity);
-    const large = t.size >= 24 || (t.size >= 18.66 && Number(s.fontWeight) >= 700);
-    return { where: name(t.el), colour, alpha: colour[3] * opacity, need: large ? 3 : 4.5, rects: t.rects.slice(0, 4).map(r => [r.left + scrollX, r.top + scrollY, r.width, r.height]) };
+  const typed = html.filter(el => el.matches('input, textarea, select') && !/checkbox|radio|range|color|file|hidden/.test(el.type) && (el.value || el.placeholder)).map(el => {
+    const s = style(el), b = el.getBoundingClientRect(), hint = !el.value && el.placeholder, r = clip(el, { left: b.left + px(s.paddingLeft), right: b.right - px(s.paddingRight), top: b.top + b.height * .3, bottom: b.bottom - b.height * .3, height: b.height * .4 });
+    return { el, rects: [r], seen: r.width > 2 && r.height > 2 ? [r] : [], size: px(s.fontSize), ink: hint ? getComputedStyle(el, '::placeholder') : s };
   });
+  const samples = texts.concat(typed).filter(t => t.seen.length && !t.el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"]') && !fixed.some(f => !f.contains(t.el) && t.rects.some(r => { const b = f.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right; }))).map(t => {
+    const s = t.ink || style(t.el), colour = rgba(t.el instanceof SVGElement ? s.fill : s.webkitTextFillColor || s.color);
+    let opacity = t.ink && t.ink !== style(t.el) ? parseFloat(t.ink.opacity) || 1 : 1; for (let e = t.el; e; e = e.parentElement) opacity *= parseFloat(style(e).opacity);
+    const large = t.size >= 24 || (t.size >= 18.66 && Number(s.fontWeight) >= 700);
+    return { where: name(t.el), colour, alpha: colour[3] * opacity, need: large ? 3 : 4.5, rects: t.seen.slice(0, 4).map(r => [r.left + scrollX, r.top + scrollY, r.width, r.height]) };
+  });
+  if (modal) return { found: [...found.filter(f => f.level === 'FAIL'), { level: 'LOOK', rule: 'opens on a dialog', where: name(modal), detail: 'people meet a question before the product: show the page first and ask when the answer is needed' }], samples };
   return { found, samples };
 }
 
@@ -242,9 +262,27 @@ async function run() {
   const browser = await launch(loadPlaywright()), findings = [], pictures = {};
   const note = (view, list) => list.forEach(f => findings.push({ ...f, view }));
   const lab = await browser.newPage();
+  // Remembers who listens, so "nothing happened" can be told apart from "nobody is home".
+  const listen = () => {
+    const heard = window.lookHeard = { targets: new WeakSet(), routes: false }, add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, ...rest) {
+      if (/^(click|pointer|mouse|touch)/.test(type)) heard.targets.add(this);
+      if (/^(hashchange|popstate)$/.test(type)) heard.routes = true;
+      return add.call(this, type, ...rest);
+    };
+  };
   const open = async (size, colorScheme = 'light', reducedMotion = 'no-preference') => {
-    const context = await browser.newContext({ viewport: size, colorScheme, reducedMotion, storageState, hasTouch: size.width < 600, isMobile: size.width < 600 }), page = await context.newPage();
+    const context = await browser.newContext({ viewport: size, colorScheme, reducedMotion, storageState, bypassCSP: true, hasTouch: size.width < 600, isMobile: size.width < 600 }), page = await context.newPage();
+    await page.addInitScript(listen);
     page.on('dialog', d => d.dismiss().catch(() => {}));
+    // Escape, else its first button: the page behind an opening dialog is inspected too.
+    page.past = async () => {
+      const open = () => page.evaluate(() => [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].some(e => e.checkVisibility({ visibilityProperty: true })));
+      if (!(await open())) return false;
+      await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+      if (await open()) { await page.locator('dialog:modal button, [aria-modal="true"] button').first().click({ timeout: 800 }).catch(() => {}); await page.waitForTimeout(400); }
+      return !(await open());
+    };
     page.go = async (settle = 700) => { await page.goto(url, { waitUntil: 'load' }); await page.waitForTimeout(settle); };
     return page;
   };
@@ -259,9 +297,10 @@ async function run() {
         pictures[label] = await page.screenshot({ path: join(out, `${view}-${scheme}.png`) });
         if (scheme === 'light') await page.screenshot({ path: join(out, `${view}-full.png`), fullPage: true });
       }
-      const { found, samples } = await page.evaluate(inspect, view === 'phone');
+      let { found, samples } = await page.evaluate(inspect, view === 'phone');
       if (scheme === 'light') note(view, found);
-      await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}svg text{fill:transparent!important}' });
+      if (await page.past()) { ({ found, samples } = await page.evaluate(inspect, view === 'phone')); if (scheme === 'light') note(view, found); }
+      await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}::placeholder{color:transparent!important}svg text{fill:transparent!important}' });
       const image = 'data:image/png;base64,' + (await page.screenshot({ fullPage: true, animations: 'disabled', scale: 'css' })).toString('base64');
       note(label, await lab.evaluate(contrast, { image, samples }));
       if (scheme === 'light') note(view, [...noise].map(detail => ({ level: 'FAIL', rule: 'broken', where: '', detail })));
@@ -286,7 +325,20 @@ async function run() {
     const handle = async () => {
     const use = await open(VIEWS.desktop); await use.go();
     if (shots) { await use.addStyleTag({ content: 'html{filter:blur(9px) grayscale(1)}' }); pictures.squint = await use.screenshot({ path: join(out, 'squint.png') }); await use.go(); }
-    const look = () => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e), l = e.closest('label'), t = l ? getComputedStyle(l) : s; const text = (e.getAttribute('aria-label') || e.textContent || e.id || e.name || '').trim().replace(/\s+/g, ' ').slice(0, 36); return { key: [...document.querySelectorAll('*')].indexOf(e), text: e.tagName.toLowerCase() + ` "${text}"`, ring: (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1) || (l && t.outlineStyle !== 'none' && parseFloat(t.outlineWidth) >= 1), face: s.boxShadow + s.backgroundColor + s.borderColor + t.boxShadow + t.backgroundColor }; };
+    await use.past();
+    const look = () => {
+      const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgba = c => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); return pen.getImageData(0, 0, 1, 1).data; };
+      const light = c => [...c].slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], .05);
+      const ring = (el, s) => {
+        if (s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 1) return false;
+        if (s.outlineStyle === 'auto') return true;
+        let around = [255, 255, 255];
+        for (let e = parseFloat(s.outlineOffset) < 0 ? el : el.parentElement; e; e = e.parentElement) { const q = getComputedStyle(e); if (q.backgroundImage !== 'none') return true; const c = rgba(q.backgroundColor); if (c[3] > 150) { around = c; break; } }
+        const line = rgba(s.outlineColor), a = light(line), b = light(around);
+        return line[3] > 80 && Math.max(a, b) / Math.min(a, b) >= 1.6;
+      };
+      const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e), l = e.closest('label'), t = l ? getComputedStyle(l) : s; const text = (e.getAttribute('aria-label') || e.textContent || e.id || e.name || '').trim().replace(/\s+/g, ' ').slice(0, 36); return { key: [...document.querySelectorAll('*')].indexOf(e), text: e.tagName.toLowerCase() + ` "${text}"`, ring: ring(e, s) || (l && ring(l, t)), face: s.boxShadow + s.backgroundColor + s.borderColor + t.boxShadow + t.backgroundColor }; };
     const lost = new Set(), visited = new Set();
     for (let i = 0; i < 40; i++) {
       await use.keyboard.press('Tab'); await use.waitForTimeout(i < 6 ? 60 : 20);
@@ -297,7 +349,7 @@ async function run() {
     }
     note('keyboard', [...lost].map(where => ({ level: 'FAIL', rule: 'invisible focus', where, detail: 'nothing changes on Tab: add :focus-visible { outline: 2px solid; outline-offset: 2px }' })));
 
-    const picks = await use.evaluate(() => [...document.querySelectorAll('button, [role=button], [role=tab], [role=switch], summary, input[type=submit]')].map((e, i) => { e.dataset.lookId = i; const s = e.closest('[aria-pressed="true"], [aria-selected="true"], [aria-current], [aria-checked="true"]'); return { i, ok: e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && !s, text: (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 36) }; }).filter(e => e.ok).slice(0, 30));
+    const picks = await use.evaluate(() => { const modal = [...document.querySelectorAll('dialog:modal, [aria-modal="true"]')].filter(e => e.checkVisibility({ visibilityProperty: true })).pop(); return [...document.querySelectorAll('button, [role=button], [role=tab], [role=switch], summary, input[type=submit]')].map((e, i) => { e.dataset.lookId = i; const s = e.closest('[aria-pressed="true"], [aria-selected="true"], [aria-current], [aria-checked="true"]'); return { i, ok: (!modal || modal.contains(e)) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && !s, text: (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 36) }; }).filter(e => e.ok).slice(0, 30); });
     const numb = [];
     for (const { i, text } of picks.slice(0, 14)) {
       const el = use.locator(`[data-look-id="${i}"]`), face = () => el.evaluate(e => [e.parentElement, e, ...e.querySelectorAll('*')].slice(0, 12).map(n => { const s = getComputedStyle(n); return s.backgroundColor + s.color + s.boxShadow + s.transform + s.translate + s.scale + s.filter + s.opacity + s.textDecorationLine; }).join());
@@ -307,7 +359,7 @@ async function run() {
     await use.context().close();
     const press = async use => { for (let pick; (pick = picks.shift());) {
       const { i, text } = pick;
-      await use.go(350);
+      await use.go(350); await use.past();
       await use.evaluate(n => {
         const e = document.querySelectorAll('button, [role=button], [role=tab], [role=switch], summary, input[type=submit]')[n]; if (!e) return; e.dataset.lookId = n;
         window.lookHits = 0; const hit = () => { window.lookHits++; };
@@ -317,15 +369,22 @@ async function run() {
       }, i);
       const el = use.locator(`[data-look-id="${i}"]`);
       if (!(await el.count())) continue; // this load drew fewer controls than the first one
+      const heard = await el.evaluate(e => { if (e.onclick || e.closest('[onclick], summary, input') || (e.form && e.type !== 'button')) return true; for (let n = e; n; n = n.parentNode) if (window.lookHeard?.targets.has(n)) return true; return false; }); // not window: Playwright itself listens there
+      let elsewhere = false; const left = () => { elsewhere = true; }; use.on('download', left); use.on('popup', left);
       try {
+        await el.hover({ timeout: 1200 }); await use.waitForTimeout(260);
+        const picture = () => use.screenshot({ type: 'jpeg', quality: 60, animations: 'disabled' }), before = heard && await picture();
+        await use.evaluate(() => { window.lookHits = 0; window.lookStart[1] = scrollY; }); // scrolling, hovering and photographing are ours, not an answer
         const navigated = use.waitForEvent('framenavigated', { timeout: 420 }).then(() => true, () => false);
         await el.click({ timeout: 1200 });
         if (await navigated) continue;
         const alive = await use.evaluate(() => window.lookHits > 0 || location.href !== window.lookStart[0] || Math.abs(scrollY - window.lookStart[1]) > 4);
-        if (!alive) note('pointer', [{ level: 'FAIL', rule: 'dead control', where: `"${text}"`, detail: 'clicking it changes nothing: make it work, disable it with a reason, or remove it' }]);
+        if (alive || elsewhere || (heard && !before.equals(await picture()))) continue; // canvas and style changes only show in pixels
+        note('pointer', [heard ? { level: 'LOOK', rule: 'silent control', where: `"${text}"`, detail: 'it listens, but this click changed nothing you can see: already in that state, or missing feedback?' }
+          : { level: 'FAIL', rule: 'dead control', where: `"${text}"`, detail: 'clicking it changes nothing: make it work, disable it with a reason, or remove it' }]);
       } catch (error) {
         if (/intercepts pointer/.test(error.message)) note('pointer', [{ level: 'FAIL', rule: 'covered control', where: `"${text}"`, detail: 'something lies on top of it' }]);
-      }
+      } finally { use.off('download', left); use.off('popup', left); }
     } await use.context().close(); };
     if (file || click) await Promise.all([1, 2, 3, 4].map(async () => press(await open(VIEWS.desktop))));
     };

@@ -11,6 +11,8 @@ composition and the concept.
 - Order by the user's next decision, not by your data model.
 - **Progressive disclosure:** show the 3 options most people use; the rest
   behind "More", with a count. Never hide the main action or a problem.
+- **Never open on a dialog.** Show the product first; ask who someone is, or
+  for permission, at the first action that needs it.
 - Bring it to the moment: boarding pass on the day, "gate changed" when it
   changes. Prefill what you know; ask only what you cannot know.
 - Anything with time **opens on now**, scrolled there, with the past quiet and
