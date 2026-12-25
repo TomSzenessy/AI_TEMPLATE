@@ -74,8 +74,8 @@ First-party skills include
 - [`../.agents/skills/product-kickoff/SKILL.md`](../.agents/skills/product-kickoff/SKILL.md)
   turns "build me an app" into confirmed decisions before code, then `make next`;
 - [`../.agents/skills/ux-quality/SKILL.md`](../.agents/skills/ux-quality/SKILL.md)
-  builds interfaces: `deal.py` deals voices and palettes, `compositions/`
-  holds eight layouts, `look.mjs` renders, measures and flags marks, references own the craft;
+  builds interfaces: `deal.py` deals kind-first voices, palettes and layouts, `look.mjs`
+  renders, measures and flags marks, references own the craft;
 - [`../.agents/skills/stack-foundation/SKILL.md`](../.agents/skills/stack-foundation/SKILL.md)
   sets up a walking skeleton with strict types, lint, tests, CI, previews,
   configuration, and error tracking before feature work;
@@ -165,7 +165,7 @@ for competitive analysis and "build our own version of X":
 - [`design-tokens`](../.agents/skills/design-tokens/SKILL.md) measures a
   reference interface into design tokens and gates them on WCAG contrast; an
   original-product mode builds tokens from the confirmed design brief when no
-  reference exists. `theme.py` generates contrast-solved tokens with varied
+  reference exists. `theme.py` generates contrast-solved tokens with accent-derived
   defaults; `components.css` carries every control state.
 - [`review-mining`](../.agents/skills/review-mining/SKILL.md) ranks what real
   users hate and ask for — a reference product's or your own product's public
