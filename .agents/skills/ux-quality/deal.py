@@ -31,9 +31,9 @@ COMPOSITIONS = {
     "tool": ("timeline", "canvas", "split", "instrument", "ledger"),
 }
 FEEL = {  # knobs that suit each kind; theme.py owns what they mean
-    "site": {"scale": ("strong", "dramatic", "dramatic"), "density": ("regular", "airy", "regular"),
+    "site": {"scale": ("calm", "strong", "strong"), "density": ("regular", "airy", "regular"),
              "ground": ("neutral", "tinted", "drenched")},
-    "app": {"scale": ("calm", "strong", "dramatic"), "density": ("regular", "regular", "airy"),
+    "app": {"scale": ("calm", "strong", "strong"), "density": ("regular", "regular", "airy"),
             "ground": ("neutral", "tinted", "drenched")},
     "tool": {"scale": ("calm", "strong", "strong"), "density": ("compact", "regular", "regular"),
              "ground": ("neutral", "tinted", "drenched")},

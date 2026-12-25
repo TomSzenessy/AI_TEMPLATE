@@ -6,24 +6,27 @@
 <title>Instrument</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<!-- INSTRUMENT: one live object is the screen; everything else reads it or adjusts it.
-     Use when one quantity, state or thing matters more than all others. Phone: object above, controls in the thumb zone.
-     Keep: the size gap between object and rest, controls touching the object. Replace: every data-slot. -->
+<!-- INSTRUMENT: one live object leads the screen; controls touch it, and sibling items stay visible in the switcher.
+     Use when one quantity, state or thing matters most. Phone: compact switcher and object above, controls in the thumb zone.
+     Keep: all live siblings summarised in the first view (never hide the rest behind one hero), clear spacing above sticky
+     controls. Replace: every data-slot and item. -->
 <style>
   [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
-  .shell { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-5); padding: var(--space-5); }
+  .shell { min-height: 100dvh; display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--space-4); padding: var(--space-4) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom)); }
   header { display: flex; align-items: center; gap: var(--space-4); }
   header nav { margin-inline-start: auto; }
-  main { display: grid; gap: var(--space-5); align-items: center; }
-  .object { min-height: 46dvh; }
-  .readout { font-size: clamp(3.5rem, 11vw, 9rem); line-height: .95; letter-spacing: -.035em; font-family: var(--font-display); font-weight: var(--text-display--font-weight); }
-  .controls { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .siblings { display: flex; flex-wrap: wrap; gap: 8px; }
+  .siblings .option { flex: 1 1 120px; text-align: start; padding: 8px 12px; }
+  main { display: grid; gap: var(--space-4); align-items: center; min-width: 0; }
+  .object { min-height: 28dvh; }
+  .readout { font-size: clamp(2.5rem, 7vw, 5.5rem); line-height: .98; letter-spacing: -.03em; font-family: var(--font-display); font-weight: var(--text-display--font-weight); }
+  .controls { position: sticky; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; background: var(--color-surface); padding: 8px; border-radius: var(--radius-md); box-shadow: var(--shadow-lift); }
   .controls .primary { flex: 1; }
   @media (min-width: 900px) {
-    .shell { padding: var(--space-6) var(--space-7); }
-    main { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr) minmax(200px, .8fr); gap: var(--space-7); }
-    .object { min-height: 64dvh; }
-    .controls { justify-content: center; } .controls .primary { flex: none; }
+    .shell { padding: var(--space-6) var(--space-7); gap: var(--space-5); }
+    main { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.2fr) minmax(200px, .9fr); gap: var(--space-6); }
+    .object { min-height: 44dvh; }
+    .controls { justify-content: center; width: fit-content; justify-self: center; } .controls .primary { flex: none; }
   }
 </style>
 </head>
@@ -31,6 +34,11 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
   <header><strong>Name</strong><nav><button class="btn ghost" type="button">History</button></nav></header>
+  <div class="siblings" role="tablist" aria-label="Items">
+    <button class="option" type="button" role="tab" aria-selected="true" data-value="42"><strong>First item</strong><span class="small muted">Active · 42</span></button>
+    <button class="option" type="button" role="tab" aria-selected="false" data-value="18"><strong>Second item</strong><span class="small muted">Ready · 18</span></button>
+    <button class="option" type="button" role="tab" aria-selected="false" data-value="0"><strong>Third item</strong><span class="small muted">Queued · 0</span></button>
+  </div>
   <main id="main">
     <div><h1 class="small muted">What this number is</h1><output class="readout" id="value">42</output><p class="muted">What it means right now, in one line</p></div>
     <div class="object" data-slot>THE OBJECT: the dealt thing, drawn from live data, changed by dragging or by the controls</div>
@@ -39,7 +47,11 @@
   <div class="controls"><button class="btn" type="button" data-step="-1">Less</button><button class="btn" type="button" data-step="1">More</button><button class="btn primary" type="button">Do the one thing</button></div>
 </div>
 <script>
-  const value = document.querySelector('#value');
+  const value = document.querySelector('#value'), tabs = [...document.querySelectorAll('[role=tab]')];
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', x === t));
+    value.textContent = t.dataset.value;
+  }));
   document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => { value.textContent = Number(value.textContent) + Number(b.dataset.step); }));
 </script>
 </body>

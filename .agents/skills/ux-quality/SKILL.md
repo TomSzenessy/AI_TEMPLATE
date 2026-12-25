@@ -75,10 +75,10 @@ one icon set. Only an unbranded internal utility takes `theme.py new --house`.
 6. **Motion last,** one authored moment, feedback everywhere.
 
 House rules (the owner's taste, [`visual-first.md`](references/visual-first.md)):
-show, do not tell; labels of 1 to 4 words; depth from shade and space, **no
-borders, dividers or one-sided accent edges**; 2 to 4 visible options, best
-preselected; connected data gets a graph; satisfying, purposeful motion; never
-overcomplicate.
+show, do not tell; labels of 1 to 4 words; shade and space, **no borders or
+dividers**; 2 to 4 visible options, best preselected (primary button live on
+load); lead with the 1–2 line verdict, never a slogan hiding the task or
+sibling live items; connected data gets a graph; purposeful motion.
 
 ## 5. Look
 

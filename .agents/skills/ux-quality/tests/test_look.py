@@ -134,6 +134,20 @@ button{min-height:48px;margin:16px;padding:12px 24px;border:0;background:#0f5f59
         short = page.replace("height:95vh", "height:40vh")
         self.assertNotIn("task below the fold", {f["rule"] for f in inspect(short)[1]})
 
+    def test_disabled_primary_and_oversized_headline_are_reported(self) -> None:
+        disabled = CLEAN.replace('<button type="button"', '<button class="btn primary" type="button" disabled')
+        self.assertIn("disabled primary action", {f["rule"] for f in inspect(disabled)[1]})
+        self.assertNotIn("disabled primary action", {f["rule"] for f in inspect(CLEAN)[1]})
+        giant = CLEAN.replace(
+            "h1{font-size:48px;line-height:1.1;",
+            "h1{font-size:92px;line-height:1.05;max-width:420px;",
+        ).replace(
+            "<h1>Low tide at 10:42</h1>",
+            "<h1>Book a repair stand. Ninety minutes, real tools.</h1>",
+        )
+        self.assertIn("oversized headline", {f["rule"] for f in inspect(giant)[1]})
+        self.assertNotIn("oversized headline", {f["rule"] for f in inspect(CLEAN)[1]})
+
     def test_clock_can_be_frozen_for_fair_comparisons(self) -> None:
         page = CLEAN.replace("</head>", "<script>if (new Date().toISOString() !== '2026-01-02T03:04:05.000Z') throw new Error('clock ran loose')</script></head>")
         _, loose, _ = inspect(page)

@@ -249,8 +249,17 @@ function inspect(phone) {
   // A first view where nothing dominates reads as a template, however tidy it is.
   const share = Math.max(stages.filter(el => !stages.some(o => o !== el && o.contains(el))).reduce((sum, el) => sum + inView(el), 0), ...all.filter(el => el.matches('svg, canvas, img, video, picture') || /url\(/.test(style(el).backgroundImage)).map(inView));
   const tasks = controls.filter(el => el.matches('button, input:not([type=hidden]), select, textarea') && !el.matches('.skip') && !el.closest('nav'));
-  if (phone && share > .5 && tasks.length && !tasks.some(fold)) add('LOOK', 'task below the fold', null, `the picture covers ${Math.round(share * 100)}% of the phone's first view and the first task control is below it: keep the picture to half and leave the reason, main action and start of what comes next in view`);
-  if (!phone && share < .2 && biggest < 72) add('LOOK', 'timid first view', null, `the largest picture covers ${Math.round(share * 100)}% of it and the largest type is ${Math.round(biggest)}px: give the signature at least a third, or let the type be the picture`);
+  if (phone && share > .5 && tasks.length && !tasks.some(el => !el.disabled && fold(el))) add('LOOK', 'task below the fold', null, `the picture covers ${Math.round(share * 100)}% of the phone's first view and the first enabled task control is below it: keep the picture to half and leave the reason, main action and start of what comes next in view`);
+  const disabledPrimary = buttons.find(el => el.matches('.btn.primary, button[type=submit]') && el.disabled);
+  if (disabledPrimary) add('LOOK', 'disabled primary action', disabledPrimary, 'preselect the best or next available option so the main action works on load instead of greeting users with a dead button');
+  const tallH1 = h1.find(el => {
+    if (!fold(el)) return false;
+    const s = style(el), size = px(s.fontSize), r = el.getBoundingClientRect();
+    const lines = el.getClientRects().length ? Math.round(r.height / (px(s.lineHeight) || size * 1.1)) : 1;
+    return size >= 56 && (lines >= 3 || r.height > innerHeight * .28);
+  });
+  if (tallH1) add('LOOK', 'oversized headline', tallH1, `${Math.round(px(style(tallH1).fontSize))}px headline takes ${Math.round(tallH1.getBoundingClientRect().height / innerHeight * 100)}% of the first view: state the live verdict in 1–2 short lines and bring the choices into view`);
+  if (!phone && share < .2 && biggest < 44) add('LOOK', 'timid first view', null, `the largest picture covers ${Math.round(share * 100)}% of it and the largest type is ${Math.round(biggest)}px: give the signature at least a third, or make the verdict clearly larger than body copy`);
   const first = plain.filter(t => t.seen[0]?.top < innerHeight && t.seen[0].top >= 0).reduce((n, t) => n + t.data.split(/\s+/).length, 0);
   if (first > (phone ? 90 : 170)) add('LOOK', 'crowded first view', null, `${first} words before scrolling`);
   if (html.some(el => /\ball\b/.test(style(el).transitionProperty) && px(style(el).transitionDuration) > 0)) add('LOOK', 'transition: all', html.find(el => /\ball\b/.test(style(el).transitionProperty) && px(style(el).transitionDuration) > 0), 'name the properties');
