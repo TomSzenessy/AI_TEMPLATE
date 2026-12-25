@@ -41,6 +41,11 @@ from .kitlock import (
 STAGING = ".agent/kit-update"
 
 
+def _mode_differs(source: Path, target: Path) -> bool:
+    """Whether the kit and installed file disagree on executable bits (matching git's 100644 vs 100755)."""
+    return bool(source.stat().st_mode & 0o111) != bool(target.stat().st_mode & 0o111)
+
+
 def _write(source: Path, target: Path, content: bytes) -> None:
     """Write a kit file and carry over its executable bits from the template."""
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -114,6 +119,9 @@ def update(root: Path, kit: Path) -> int:
             added.append(local)
         elif digest(target) == offered:
             bases.pop(path, None)  # merged by hand, or never differed
+            if _mode_differs(kit / path, target):
+                shutil.copymode(kit / path, target)
+                updated.append(local)
         elif path in bases and digest(target) == bases[path]:
             # The project reverted a conflicted file to what the kit gave it: its edit is gone, so update it (#15).
             _write(kit / path, target, content)

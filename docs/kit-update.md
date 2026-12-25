@@ -28,7 +28,8 @@ also remembers the version the project had from the kit before its edit
 update applies the kit's version again instead of treating it as an edit. Added,
 updated and staged conflict files copy the template's file mode (`shutil.copymode`),
 so executable hooks and scripts keep their executable bits and ordinary files stay
-plain. The staged version stays in `.agent/kit-update/` and `make garden` lists it
+plain; a permission-only change (`0644` ↔ `0755`) on an unchanged file is also
+applied and counted as updated. The staged version stays in `.agent/kit-update/` and `make garden` lists it
 on every run until you merge it and delete the staged file, so an ignored kit fix
 is never silently lost. On a first update without a lock, differing kit files are
 compared with the offered kit commit's history, as described below: historical

@@ -287,6 +287,36 @@ class KitUpdateTests(Scratch):
             self.assertEqual(conflict.read_text(), "ours\n")
             self.assertFalse(conflict.stat().st_mode & 0o111)
 
+    def test_update_applies_mode_only_changes(self) -> None:
+        """#179: permission-only changes (0644 <-> 0755) on unchanged kit files update the project."""
+        from kit import trial
+        with tempfile.TemporaryDirectory() as temp:
+            kit, project = Path(temp) / "kit", Path(temp) / "project"
+            trial._copy(TOOLS.parent, core.repository_files(TOOLS.parent), kit)
+            make_exec = kit / "tools/mode-up.sh"
+            make_plain = kit / "tools/mode-down.txt"
+            make_exec.write_text("#!/bin/sh\necho up\n")
+            make_exec.chmod(0o644)
+            make_plain.write_text("plain\n")
+            make_plain.chmod(0o755)
+            self.git(kit, "init", "-q", "-b", "main")
+            self.snapshot(kit)
+            trial.prepare(kit, {"id": "demo", "kind": "cli", "mode": "new", "prompt": "x"}, project)
+            self.assertFalse((project / "tools/mode-up.sh").stat().st_mode & 0o111)
+            self.assertTrue((project / "tools/mode-down.txt").stat().st_mode & 0o111)
+            make_exec.chmod(0o755)
+            make_plain.chmod(0o644)
+            self.snapshot(kit)
+            result = run_cli(project, "kit-update", "--kit", str(kit))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("2 updated", result.stdout)
+            self.assertTrue((project / "tools/mode-up.sh").stat().st_mode & 0o111)
+            self.assertFalse((project / "tools/mode-down.txt").stat().st_mode & 0o111)
+            self.snapshot(project)
+            again = run_cli(project, "kit-update", "--kit", str(kit))
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertIn("0 updated", again.stdout)
+
 
 @template_only
 class InitOwnerTests(Scratch):
