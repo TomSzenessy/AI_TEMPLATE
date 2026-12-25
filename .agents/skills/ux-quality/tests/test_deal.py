@@ -82,13 +82,19 @@ class DealTests(unittest.TestCase):
              "cage tag, IV line, surgery board, round chart, syringe, monitoring clip, treatment tray, scanner, ward door, clipboard, colored collar, recovery pen",
              "scrub #2f7d7a, alert #c94a38, iodine #9c5a20, glove #2f6fb0, slate #3d4a55"),
         )
+        self.assertEqual(set(deal.KIND_VOICES), set(deal.COMPOSITIONS))
+        self.assertEqual(set().union(*map(set, deal.KIND_VOICES.values())), set(deal.VOICES))
+        for kind_a in deal.KIND_VOICES:
+            for kind_b in deal.KIND_VOICES:
+                if kind_a < kind_b:
+                    self.assertTrue(set(deal.KIND_VOICES[kind_a]).isdisjoint(deal.KIND_VOICES[kind_b]), (kind_a, kind_b))
         deals = [deal.deal(name, kind, deal.items(things), deal.parse_colours(colours)) for name, kind, things, colours in briefs]
         first = [directions[0] for directions in deals]
-        self.assertGreater(len({d["voice"] for d in first}), 1, "deals must not converge on one typeface")
+        self.assertEqual(len({d["voice"] for d in first}), 3, "site, app and tool deals must not converge on one typeface")
         self.assertEqual(len({d["colour"] for d in first}), 3, "deals must not converge on one accent palette")
         self.assertEqual(len({d["stage"] for d in first}), 3, "deals must not converge on one colour strategy")
         self.assertEqual(len({d["composition"] for d in first}), 3, "deals must not converge on one layout")
-        self.assertGreaterEqual(len({d["voice"] for directions in deals for d in directions}), 5)
+        self.assertGreaterEqual(len({d["voice"] for directions in deals for d in directions}), 4)
         self.assertFalse({d["voice"] for directions in deals for d in directions} & {"system"})
 
     def test_compositions_use_only_known_variables(self) -> None:

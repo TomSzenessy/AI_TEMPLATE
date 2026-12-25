@@ -113,7 +113,8 @@ class Theme(unittest.TestCase):
         self.assertEqual(fonts.chosen(theme.build("#0f766e", voice="system")), [])
 
     def test_omitted_choices_vary_by_accent_instead_of_a_shared_house_default(self):
-        accents = ("#0f766e", "#b5532c", "#1f4fa3", "#2f8f6b", "#ff7a1a", "#5b8fd6", "#8a4b1f", "#6f7c85")
+        accents = ("#0f766e", "#b5532c", "#1f4fa3", "#2f8f6b", "#ff7a1a", "#5b8fd6", "#8a4b1f", "#6f7c85",
+                   "#c8912c", "#e8c56a", "#c94a38")
         built = [theme.build(accent) for accent in accents]
         voices = {tokens["_choices"]["voice"] for tokens in built}
         grounds = {tokens["_choices"]["ground"] for tokens in built}

@@ -210,10 +210,10 @@ def derived(accent, pop=None):
 
     def pick(keys, offset):
         keys = list(keys)
-        return keys[seed[offset] % len(keys)]
+        return keys[int.from_bytes(seed[offset:offset + 4], "big") % len(keys)]
 
-    return {"ground": pick(GROUNDS, 0), "voice": voices[seed[1] % len(voices)], "shape": pick(SHAPES, 2),
-            "scale": pick(RATIOS, 3), "density": pick(DENSITY, 4), "depth": pick(DEPTH, 5), "motion": pick(MOTION, 6)}
+    return {"ground": pick(GROUNDS, 4), "voice": pick(voices, 0), "shape": pick(SHAPES, 8),
+            "scale": pick(RATIOS, 12), "density": pick(DENSITY, 16), "depth": pick(DEPTH, 20), "motion": pick(MOTION, 24)}
 
 
 def build(accent, ground=None, voice=None, shape=None, scale=None, density=None, depth=None, motion=None, pop=None):

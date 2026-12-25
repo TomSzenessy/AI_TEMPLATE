@@ -39,6 +39,10 @@ FEEL = {  # knobs that suit each kind; theme.py owns what they mean
              "ground": ("neutral", "tinted", "drenched")},
 }
 VOICES = ("grotesque", "humanist", "geometric", "editorial", "bookish", "slab", "condensed", "rounded")
+# The first direction for each kind comes from a disjoint group, so a site, an app and a tool never start on the same
+# typeface; the other two directions still deal distinct voices from the rest of the pool (#178).
+KIND_VOICES = {"site": ("editorial", "bookish", "slab"), "app": ("rounded", "geometric", "grotesque"),
+               "tool": ("humanist", "condensed")}
 SHAPES, DEPTHS, MOTIONS = ("sharp", "soft", "round"), ("flat", "soft", "lifted"), ("crisp", "smooth", "springy")
 STAGES = {  # where the colour lives in the first view; without this every page ends up on one dark band
     "night": 'the first view is one deep field: class="band", one bright pop on it',
@@ -118,7 +122,10 @@ def deal(name, kind, things, colours, brand=None, round_=1):
 
     objects = three(things[SKIP_THINGS:])
     accents = [("brand", brand)] * 3 if brand else three(vivid[SKIP_COLOURS:])
-    columns = {"composition": three(COMPOSITIONS[kind]), "voice": three(VOICES), "shape": three(SHAPES),
+    first_voice = rng.choice(KIND_VOICES[kind])
+    other_voices = [voice for voice in VOICES if voice != first_voice]
+    rng.shuffle(other_voices)
+    columns = {"composition": three(COMPOSITIONS[kind]), "voice": [first_voice, *other_voices[:2]], "shape": three(SHAPES),
                "depth": three(DEPTHS), "motion": three(MOTIONS), "stage": three(STAGES), **{k: three(v) for k, v in FEEL[kind].items()}}
     return [{"thing": objects[i], "colour": accents[i], "pop": pop_for(accents[i], vivid), **{k: v[i] for k, v in columns.items()}} for i in range(3)]
 
