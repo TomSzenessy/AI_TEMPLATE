@@ -12,10 +12,10 @@ printing the commit range it applies) then, per kit file:
 
 | State | What happens |
 |---|---|
-| unchanged since shipped | replaced by the template's new version |
+| unchanged since shipped | replaced by the template's new version, carrying its executable bits |
 | changed by the project, kit unchanged | kept, silently |
 | changed by the project and by the kit | kept; the kit's version is saved under `.agent/kit-update/` and listed once to merge by hand |
-| new in the template | added; if you already have your own file there, it is kept and listed once |
+| new in the template | added with the template's file mode; if you already have your own file there, it is kept and listed once |
 | removed from the template | deleted when unchanged, listed otherwise |
 | a merged file (`AGENTS.md` after `make adopt`: kit router + your contract) | only the router part is compared and refreshed; the project part, between the `repoctl:adopted-agents` markers, is never touched or hashed, and the update keeps it exactly as it is now |
 | a kit file `make adopt` saved under another name because it differed from your file only by case | updated at the saved name (the lock's `moved` table), exactly like any other kit file |
@@ -25,10 +25,12 @@ A conflict is reported once per kit change: the lock then remembers the version
 offered, so the next update is quiet until the kit changes that file again. It
 also remembers the version the project had from the kit before its edit
 (`bases`): if the project later reverts the file to that version, the next
-update applies the kit's version again instead of treating it as an edit. The
-staged version stays in `.agent/kit-update/` and `make garden` lists it on every
-run until you merge it and delete the staged file, so an ignored kit fix is never
-silently lost. On a first update without a lock, differing kit files are
+update applies the kit's version again instead of treating it as an edit. Added,
+updated and staged conflict files copy the template's file mode (`shutil.copymode`),
+so executable hooks and scripts keep their executable bits and ordinary files stay
+plain. The staged version stays in `.agent/kit-update/` and `make garden` lists it
+on every run until you merge it and delete the staged file, so an ignored kit fix
+is never silently lost. On a first update without a lock, differing kit files are
 compared with the offered kit commit's history, as described below: historical
 matches update automatically; unmatched files are kept and listed once to merge.
 Without that history, every differing file is kept and listed once instead.

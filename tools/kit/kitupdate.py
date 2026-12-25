@@ -20,6 +20,7 @@ the kit Makefile includes, so the Makefile itself stays kit-owned.
 from __future__ import annotations
 
 import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -40,10 +41,16 @@ from .kitlock import (
 STAGING = ".agent/kit-update"
 
 
-def _stage(root: Path, local: str, content: bytes) -> str:
+def _write(source: Path, target: Path, content: bytes) -> None:
+    """Write a kit file and carry over its executable bits from the template."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+    shutil.copymode(source, target)
+
+
+def _stage(kit: Path, root: Path, path: str, local: str, content: bytes) -> str:
     staged = root / STAGING / local
-    staged.parent.mkdir(parents=True, exist_ok=True)
-    staged.write_bytes(content)
+    _write(kit / path, staged, content)
     return staged.relative_to(root).as_posix()
 
 
@@ -99,22 +106,21 @@ def update(root: Path, kit: Path) -> int:
         offered = digest_bytes(content)
         if path in kept:  # the project's own file at a kit path (make adopt kept it)
             if offered != kept[path]:
-                conflicts.append(f"{local} is yours; the kit changed its version (see {_stage(root, local, content)})")
+                conflicts.append(f"{local} is yours; the kit changed its version (see {_stage(kit, root, path, local, content)})")
                 kept[path] = offered
             continue
         if not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
+            _write(kit / path, target, content)
             added.append(local)
         elif digest(target) == offered:
             bases.pop(path, None)  # merged by hand, or never differed
         elif path in bases and digest(target) == bases[path]:
             # The project reverted a conflicted file to what the kit gave it: its edit is gone, so update it (#15).
-            target.write_bytes(content)
+            _write(kit / path, target, content)
             updated.append(local)
             bases.pop(path)
         elif path in locked and digest(target) == locked[path]:
-            target.write_bytes(content)
+            _write(kit / path, target, content)
             updated.append(local)
         elif path in locked and offered == locked[path]:
             files[path] = locked[path]  # the kit did not change it; the project's edit stands
@@ -122,10 +128,10 @@ def update(root: Path, kit: Path) -> int:
         elif path not in locked and _past_kit_version(kit, path, target):
             # #89: no lock (a clone never initialized, or a project older than the lock), but the file is
             # byte-identical to a version the template once shipped, so the project never edited it.
-            target.write_bytes(content)
+            _write(kit / path, target, content)
             updated.append(local)
         else:  # changed by the project, or a file of its own where the kit now ships one
-            conflicts.append(f"{local} (new version: {_stage(root, local, content)})")
+            conflicts.append(f"{local} (new version: {_stage(kit, root, path, local, content)})")
             if path in locked:
                 bases.setdefault(path, locked[path])
         files[path] = offered

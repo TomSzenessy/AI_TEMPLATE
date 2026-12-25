@@ -246,6 +246,48 @@ class KitUpdateTests(Scratch):
             self.assertEqual(json.loads(lock_path.read_text())["kit_version"], head, "a known version is recorded")
 
 
+    def test_update_preserves_template_file_modes(self) -> None:
+        """#179: new, updated and staged conflict files carry the template's executable bit; plain stays plain."""
+        from kit import trial
+        with tempfile.TemporaryDirectory() as temp:
+            kit, project = Path(temp) / "kit", Path(temp) / "project"
+            trial._copy(TOOLS.parent, core.repository_files(TOOLS.parent), kit)
+            initial = (("tools/run.sh", 0o755, "echo old\n"), ("tools/plain.txt", 0o644, "old\n"))
+            for name, mode, text in initial:
+                path = kit / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+                path.chmod(mode)
+            self.git(kit, "init", "-q", "-b", "main")
+            self.snapshot(kit)
+            trial.prepare(kit, {"id": "demo", "kind": "cli", "mode": "new", "prompt": "x"}, project)
+            changes = (("tools/run.sh", 0o755, "echo new\n"), ("tools/plain.txt", 0o644, "new\n"),
+                       ("tools/new-exec.sh", 0o755, "#!/bin/sh\n"), ("tools/new-plain.txt", 0o644, "new\n"),
+                       ("tools/conflict-exec.sh", 0o755, "#!/bin/sh\necho kit\n"))
+            for name, mode, text in changes:
+                path = kit / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+                path.chmod(mode)
+            self.snapshot(kit)
+            conflict = project / "tools/conflict-exec.sh"
+            conflict.write_text("ours\n")
+            conflict.chmod(0o644)
+            self.snapshot(project)
+            result = run_cli(project, "kit-update", "--kit", str(kit))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for name, mode in (("tools/run.sh", 0o755), ("tools/new-exec.sh", 0o755), ("tools/plain.txt", 0o644),
+                               ("tools/new-plain.txt", 0o644)):
+                installed = (project / name).stat().st_mode
+                with self.subTest(name=name, mode=oct(mode)):
+                    self.assertEqual(bool(installed & 0o111), bool(mode & 0o111), oct(installed))
+            staged = project / ".agent/kit-update/tools/conflict-exec.sh"
+            self.assertTrue(staged.is_file())
+            self.assertTrue(staged.stat().st_mode & 0o111, "a staged conflict keeps the template's executable bit")
+            self.assertEqual(conflict.read_text(), "ours\n")
+            self.assertFalse(conflict.stat().st_mode & 0o111)
+
+
 @template_only
 class InitOwnerTests(Scratch):
     def test_init_names_the_owner_everywhere_and_refuses_emails(self) -> None:
