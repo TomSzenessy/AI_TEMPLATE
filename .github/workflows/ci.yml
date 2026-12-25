@@ -53,6 +53,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
+      - name: Run look.mjs browser tests
+        if: matrix.python == '3.11'
+        env:
+          LOOK_REQUIRE_BROWSER: "1"
+        run: python3 -m unittest discover -s .agents/skills/ux-quality/tests -p 'test_look.py'
       - name: Decide tree-hash reuse
         id: reuse
         if: github.event_name == 'push'
@@ -66,7 +71,6 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         env:
           REPOCTL_SETUP: "1"  # runs each surface's declared setup (toolchain install) before its verification
-          LOOK_REQUIRE_BROWSER: ${{ matrix.python == '3.11' && '1' || '0' }}
         run: python3 tools/repoctl.py --root . ci gate
       - name: Reuse a verified tree
         if: steps.reuse.outputs.reuse == 'true'

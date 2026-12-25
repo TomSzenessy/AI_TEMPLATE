@@ -163,7 +163,7 @@ make = "3.81"
 group = "verify"
 workflow = ".github/workflows/ci.yml"
 job = "verify"
-digest = "sha256:662b3af3fdfc74b88554c1d907e637f1136bcd8e44358b0091092eba79a53e4d"
+digest = "sha256:98e462592326cc307eb56676502275810bd5af45d85982210ccba8f7516c0324"
 tools = ["python3", "make"]
 commands = [["make", "verify"]]
 
