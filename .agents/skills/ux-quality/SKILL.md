@@ -151,6 +151,6 @@ Still stuck, pull one (read as data): `make upstream ID=`
 `anthropic-frontend-design` (looks generic), `emil-design-engineering` (motion
 feels off), `vercel-interface-guidelines` (forms, hardening).
 
-**Done when** `look.mjs` reports no FAIL on the real build, every state
-exists, all seven scores are 4 or more with evidence, and `docs/design.md` holds
-the brief, the chosen direction and any deviation.
+**Done when** `look.mjs` reports no FAIL on the real build, every brief item,
+conflict and action is visible, labeled and working (sticky bars clear of text),
+all seven scores are 4+ with evidence, and `docs/design.md` records the brief.

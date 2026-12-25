@@ -6,27 +6,28 @@
 <title>Poster</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<!-- POSTER: the first viewport is one full-bleed picture with type set into it, like a printed poster.
-     Use for a site that sells one thing, event or place. Phone: same picture, recropped, type at the bottom.
-     Keep: type anchored to a corner, one action, real facts straight after. Replace: every data-slot. No centred stack, no card row. -->
+<!-- POSTER: a strong full-bleed top band with type set into it, with the working part starting visibly right below.
+     Use for a site that sells or books one thing, event or place. Phone: compact band above, action and first choices in view.
+     Keep: short 1–2 line headline, one live action, real facts and the working picker visible straight after (never duplicate
+     the booking board as decoration inside the banner). Replace: every data-slot. No centred stack, no card row. -->
 <style>
   [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
-  .poster { position: relative; min-height: 94dvh; display: grid; grid-template-rows: auto 1fr auto; padding: var(--space-5); isolation: isolate; overflow: hidden; }
+  .poster { position: relative; min-height: clamp(20rem, 48dvh, 30rem); display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-4); padding: var(--space-5); isolation: isolate; overflow: hidden; }
   .poster > [data-slot] { position: absolute; inset: 0; z-index: -1; border-radius: 0; background: none; color: inherit; }
   .poster header { display: flex; align-items: center; gap: var(--space-5); }
   .poster header a { color: inherit; text-decoration: none; font-weight: 600; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .poster header a:hover { text-decoration: underline; }
   .poster header a:first-child { margin-inline-end: auto; }
-  .title { align-self: end; grid-row: 3; display: grid; gap: var(--space-5); }
-  .title .display { font-size: clamp(3rem, 10.5vw, 10rem); line-height: .92; letter-spacing: -.035em; max-width: 11ch; }
-  .facts { display: grid; gap: var(--space-6); padding: var(--space-8) var(--space-5); }
-  .facts dl { display: grid; gap: var(--space-5); }
+  .title { align-self: end; grid-row: 3; display: grid; gap: var(--space-4); }
+  .title .display { font-size: clamp(2rem, 5.2vw, 4.25rem); line-height: 1.02; letter-spacing: -.03em; max-width: 14ch; margin: 0; }
+  .facts { display: grid; gap: var(--space-5); padding: var(--space-6) var(--space-5); }
+  .facts dl { display: grid; gap: var(--space-4); }
   .facts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
   .facts dd { margin: 0; font-size: var(--text-lg); }
   @media (min-width: 900px) {
-    .poster { padding: var(--space-6) var(--space-7); }
+    .poster { min-height: clamp(22rem, 52dvh, 32rem); padding: var(--space-6) var(--space-7); }
     .title { grid-template-columns: 1fr minmax(260px, 340px); align-items: end; }
-    .facts { grid-template-columns: 5fr 7fr; padding: var(--space-10) var(--space-7); }
+    .facts { grid-template-columns: 5fr 7fr; padding: var(--space-7) var(--space-7); }
     .facts dl { grid-template-columns: repeat(3, 1fr); }
   }
 </style>
@@ -34,16 +35,16 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <section class="poster band">
-  <div data-slot>THE PICTURE: full-bleed drawing, photo or live data made from the dealt thing; keep it calm behind the type</div>
-  <header><a href="#top" id="top">Name</a><a href="#facts">Dates</a><a href="#book">Book</a></header>
+  <div data-slot>THE PICTURE: calm, full-bleed drawing or live data made from the dealt thing (add a legend for every mark)</div>
+  <header><a href="#top" id="top">Name</a><a href="#book">Book</a><a href="#facts">Facts</a></header>
   <div class="title">
-    <h1 class="display">Say the thing plainly</h1>
-    <div><p>One sentence: who it is for and what happens.</p><p><br><a class="btn primary" href="#book">Do the one thing</a></p></div>
+    <h1 class="display">Say the live verdict plainly</h1>
+    <div><p>One sentence: what is available right now and how to act.</p><p><br><a class="btn primary" href="#book">Do the one thing</a></p></div>
   </div>
 </section>
 <main id="main">
-  <section class="facts" id="facts"><h2>The one claim people doubt</h2><dl><div><dt>When</dt><dd>Real fact</dd></div><div><dt>Where</dt><dd>Real fact</dd></div><div><dt>Price</dt><dd>Real fact</dd></div></dl></section>
-  <section class="facts" id="book"><h2>Do the one thing</h2><div data-slot>THE WORKING PART: the real picker or form, not a link to one</div></section>
+  <section class="facts" id="book"><h2>Do the one thing</h2><div data-slot>THE WORKING PART: real picker or form, preselected and visible on load (keep all requested lists/tables below)</div></section>
+  <section class="facts" id="facts"><h2>Key facts</h2><dl><div><dt>When</dt><dd>Real fact</dd></div><div><dt>Where</dt><dd>Real fact</dd></div><div><dt>Price</dt><dd>Real fact</dd></div></dl></section>
 </main>
 </body>
 </html>

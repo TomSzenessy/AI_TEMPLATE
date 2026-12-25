@@ -6,44 +6,53 @@
 <title>Canvas</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="components.css">
-<!-- CANVAS: the work surface fills the screen; tools float on it and disappear when not needed.
-     Use for maps, plans, graphs, editors: anything with places or connections. Phone: tools in one bottom bar, detail in a sheet.
-     Keep: pan by drag, zoom by wheel, pinch and buttons, a fit control, real keyboard access to nodes. Replace: the nodes. -->
+<!-- CANVAS: the work surface fills the screen beside a live, scrollable inspector/list panel that never hides tasks or conflicts.
+     Use for maps, plans, graphs, editors: anything with places or connections. Phone: canvas above, detail and actions below in flow.
+     Keep: pan by drag, zoom by wheel/pinch/buttons, a fit control, labeled nodes with a legend, active item/problem detail open on load,
+     and clean spacing so sticky toolbars never cover rows. Replace: the nodes and detail workflow. -->
 <style>
   [data-slot] { display: grid; place-items: center; padding: 16px; background: var(--color-surface-3); color: var(--color-text); border-radius: var(--radius-md); text-align: center; }
   html, body { height: 100%; overflow: hidden; }
-  .world { position: fixed; inset: 0; touch-action: none; cursor: grab; background: radial-gradient(var(--color-surface-3) 1.5px, transparent 1.5px) 0 0 / 28px 28px var(--color-bg); }
+  .shell { display: grid; grid-template-rows: 48dvh 1fr; height: 100dvh; }
+  .world { position: relative; touch-action: none; cursor: grab; overflow: hidden; background: radial-gradient(var(--color-surface-3) 1.5px, transparent 1.5px) 0 0 / 28px 28px var(--color-bg); }
   .world:active { cursor: grabbing; }
   .plane { position: absolute; transform-origin: 0 0; }
   .node { position: absolute; min-width: 150px; min-height: 60px; padding: 12px 16px; border: 0; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-rest); color: inherit; text-align: start; cursor: pointer; transition: background-color var(--time-base) var(--ease-out), box-shadow var(--time-base) var(--ease-out); }
   .node:hover { box-shadow: var(--shadow-lift); } .node[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent-text); }
-  .float { position: fixed; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-lift); }
-  .name { top: 12px; left: 12px; padding: 10px 16px; } .name h1 { font-size: var(--text-base); line-height: 1.5; letter-spacing: 0; }
-  .tools { bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; translate: -50%; }
-  .detail { position: fixed; z-index: 4; inset: auto 12px 84px; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-lift); display: grid; gap: var(--space-3); }
-  @media (min-width: 900px) { .detail { inset: 12px 12px auto auto; width: 340px; } }
+  .float { position: absolute; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-lift); }
+  .name { top: 12px; left: 12px; padding: 10px 16px; } .name h1 { font-size: var(--text-base); line-height: 1.4; letter-spacing: 0; margin: 0; }
+  .tools { bottom: 12px; left: 50%; translate: -50%; }
+  .detail { overflow-y: auto; padding: var(--space-5) var(--space-5) max(var(--space-6), env(safe-area-inset-bottom)); background: var(--color-surface); display: grid; align-content: start; gap: var(--space-4); min-width: 0; }
+  @media (min-width: 900px) { .shell { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 380px; } }
 </style>
 </head>
 <body>
-<main class="world" id="world"><div class="plane" id="plane"></div></main>
-<div class="float name"><h1>Name of this plan</h1></div>
-<div class="float tools" role="toolbar" aria-label="View"><button class="btn ghost" type="button" data-zoom="0.8" aria-label="Zoom out">-</button><button class="btn ghost" type="button" id="fit">Fit</button><button class="btn ghost" type="button" data-zoom="1.25" aria-label="Zoom in">+</button><button class="btn primary" type="button">Add</button></div>
-<aside class="detail" id="detail" hidden aria-live="polite"><h2></h2><p class="muted">Facts and actions for this node.</p><button class="btn" type="button" id="close">Close</button></aside>
+<div class="shell">
+  <main class="world" id="world">
+    <div class="plane" id="plane"></div>
+    <div class="float name"><h1>Name of this plan</h1></div>
+    <div class="float tools" role="toolbar" aria-label="View"><button class="btn ghost" type="button" data-zoom="0.8" aria-label="Zoom out">-</button><button class="btn ghost" type="button" id="fit">Fit</button><button class="btn ghost" type="button" data-zoom="1.25" aria-label="Zoom in">+</button></div>
+  </main>
+  <aside class="detail" id="detail" aria-live="polite">
+    <div><h2 id="detail-title">One</h2><p class="muted" id="detail-note">Selected item, live status, conflicts and actions stay visible here — never hidden behind a click or covered by a bar.</p></div>
+    <button class="btn primary" type="button" id="act">Do the one thing</button>
+  </aside>
+</div>
 <script>
-  const world = document.querySelector('#world'), plane = document.querySelector('#plane'), detail = document.querySelector('#detail');
+  const world = document.querySelector('#world'), plane = document.querySelector('#plane'), detailTitle = document.querySelector('#detail-title');
   const nodes = [{ name: 'One', x: 0, y: 0 }, { name: 'Two', x: 260, y: 120 }, { name: 'Three', x: 40, y: 260 }]; // real data here
   let x = 0, y = 0, k = 1;
   const draw = () => { plane.style.transform = `translate(${x}px, ${y}px) scale(${k})`; };
-  function zoom(by, cx = innerWidth / 2, cy = innerHeight / 2) { const next = Math.min(3, Math.max(.25, k * by)); x = cx - (cx - x) * next / k; y = cy - (cy - y) * next / k; k = next; draw(); }
-  function fit() { const w = Math.max(...nodes.map(n => n.x)) + 180, h = Math.max(...nodes.map(n => n.y)) + 60; k = Math.min(1.4, (innerWidth - 48) / w, (innerHeight - 200) / h); x = (innerWidth - w * k) / 2; y = (innerHeight - h * k) / 2; draw(); }
-  function select(el, node) { plane.querySelectorAll('.node').forEach(n => n.setAttribute('aria-pressed', n === el)); detail.hidden = !node; if (node) detail.querySelector('h2').textContent = node.name; }
-  for (const n of nodes) {
+  function zoom(by, cx = world.clientWidth / 2, cy = world.clientHeight / 2) { const next = Math.min(3, Math.max(.25, k * by)); x = cx - (cx - x) * next / k; y = cy - (cy - y) * next / k; k = next; draw(); }
+  function fit() { const w = Math.max(...nodes.map(n => n.x)) + 180, h = Math.max(...nodes.map(n => n.y)) + 60; k = Math.min(1.4, (world.clientWidth - 48) / w, (world.clientHeight - 140) / h); x = (world.clientWidth - w * k) / 2; y = (world.clientHeight - h * k) / 2; draw(); }
+  function select(el, node) { plane.querySelectorAll('.node').forEach(n => n.setAttribute('aria-pressed', n === el)); if (node) detailTitle.textContent = node.name; }
+  nodes.forEach((n, i) => {
     const el = Object.assign(document.createElement('button'), { className: 'node', type: 'button', textContent: n.name });
-    el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.setAttribute('aria-pressed', 'false');
+    el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; el.setAttribute('aria-pressed', String(i === 0));
     el.addEventListener('click', () => select(el, n)); plane.append(el);
-  }
+  });
   const held = new Map();
-  world.addEventListener('pointerdown', e => { if (!e.target.closest('.node')) { held.set(e.pointerId, e); world.setPointerCapture(e.pointerId); } });
+  world.addEventListener('pointerdown', e => { if (!e.target.closest('.node') && !e.target.closest('.float')) { held.set(e.pointerId, e); world.setPointerCapture(e.pointerId); } });
   world.addEventListener('pointermove', e => {
     const was = held.get(e.pointerId); if (!was) return;
     const other = [...held.values()].find(p => p.pointerId !== e.pointerId);
@@ -54,7 +63,8 @@
   ['pointerup', 'pointercancel'].forEach(t => world.addEventListener(t, e => held.delete(e.pointerId)));
   world.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoom(Math.exp(-e.deltaY / 200), e.clientX, e.clientY); else { x -= e.deltaX; y -= e.deltaY; draw(); } }, { passive: false });
   document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => zoom(Number(b.dataset.zoom))));
-  document.querySelector('#fit').addEventListener('click', fit); document.querySelector('#close').addEventListener('click', () => select());
+  document.querySelector('#fit').addEventListener('click', fit);
+  document.querySelector('#act').addEventListener('click', e => { e.currentTarget.textContent = 'Updated'; });
   addEventListener('resize', fit); fit();
 </script>
 </body>

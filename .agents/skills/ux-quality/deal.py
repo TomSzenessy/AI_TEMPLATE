@@ -152,6 +152,7 @@ def render(name, directions, out):
         "  2. Could a competitor use it unchanged? Then it is not yours yet; make it more specific.",
         "  3. Would someone describe it to a friend in one sentence?",
         "  4. Does it still work at 390 px, with one item, with a hundred, and with no data?",
+        "Every item, list, conflict and action named in the brief stays visible, labeled and working — never drop or bury one behind a hero or click.",
         "You may swap one row between directions. If none survives, name odder things and run --round 2.",
     ])
 
