@@ -71,12 +71,25 @@ function inspect(phone) {
   const ink = el => {
     if (el.matches('svg')) return el.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon, use').length;
     try {
-      const data = el.getContext('2d').getImageData(0, 0, Math.max(1, Math.min(el.width, 64)), Math.max(1, Math.min(el.height, 64))).data;
-      for (let i = 3; i < data.length; i += 4) if (data[i]) return 1;
+      const ctx = el.getContext('2d');
+      if (!ctx) return 1;
+      const w = el.width, h = el.height;
+      if (!w || !h) return 0;
+      const rows = Math.max(1, Math.floor(262144 / w));
+      for (let y = 0; y < h; y += rows) {
+        const data = ctx.getImageData(0, y, w, Math.min(rows, h - y)).data;
+        for (let i = 3; i < data.length; i += 4) if (data[i]) return 1;
+      }
       return 0;
     } catch { return 1; }
   };
-  const inked = el => [...el.querySelectorAll('text, tspan')].filter(t => t.textContent.trim() && t.getBoundingClientRect().width > 1 && t.getBoundingClientRect().height > 1).length;
+  const painted = t => {
+    const s = style(t);
+    const fillAlpha = s.fill && s.fill !== 'none' ? rgba(s.fill)[3] * (s.fillOpacity === '' ? 1 : parseFloat(s.fillOpacity)) : 0;
+    const strokeAlpha = s.stroke && s.stroke !== 'none' && px(s.strokeWidth) > 0 ? rgba(s.stroke)[3] * (s.strokeOpacity === '' ? 1 : parseFloat(s.strokeOpacity)) : 0;
+    return fillAlpha > .05 || strokeAlpha > .05;
+  };
+  const inked = el => [...el.querySelectorAll('text, tspan')].filter(t => [...t.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && shown(t) && painted(t)).length;
   const overlap = (a, b) => {
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     return w > 1 && h > 1 && w * h > Math.min(a.width * a.height, b.width * b.height) * .12;

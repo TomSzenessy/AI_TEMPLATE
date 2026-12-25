@@ -74,8 +74,8 @@ First-party skills include
 - [`../.agents/skills/product-kickoff/SKILL.md`](../.agents/skills/product-kickoff/SKILL.md)
   turns "build me an app" into confirmed decisions before code, then `make next`;
 - [`../.agents/skills/ux-quality/SKILL.md`](../.agents/skills/ux-quality/SKILL.md)
-  builds interfaces: `deal.py` deals kind-first voices, palettes and layouts, `look.mjs`
-  renders, measures and flags marks, references own the craft;
+  builds interfaces: `deal.py` deals voices, palettes and layouts, `look.mjs`
+  measures full canvases and flags unlabelled visible marks;
 - [`../.agents/skills/stack-foundation/SKILL.md`](../.agents/skills/stack-foundation/SKILL.md)
   sets up a walking skeleton with strict types, lint, tests, CI, previews,
   configuration, and error tracking before feature work;

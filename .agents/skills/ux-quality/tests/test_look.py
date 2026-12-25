@@ -101,6 +101,24 @@ class LookTests(unittest.TestCase):
         self.assertIn("unlabelled marks", rules)
         labelled = CLEAN.replace("</body>", '<svg width="360" height="220" viewBox="0 0 360 220"><rect x="20" y="40" width="40" height="150" fill="#0f5f59"/><line x1="20" y1="200" x2="340" y2="200" stroke="#111"/><text x="20" y="28" fill="#111" font-size="16">Places left</text></svg></body>')
         self.assertNotIn("unlabelled marks", {f["rule"] for f in inspect(labelled)[1]})
+        hidden_cases = (
+            '<text visibility="hidden" x="20" y="28" fill="#111" font-size="16">Hidden</text>',
+            '<text opacity="0" x="20" y="28" fill="#111" font-size="16">Hidden</text>',
+            '<g visibility="hidden"><text x="20" y="28" fill="#111" font-size="16">Hidden</text></g>',
+            '<text x="20" y="28" fill="none" stroke="none" font-size="16">Hidden</text>',
+            '<text x="20" y="28" fill="transparent" font-size="16">Hidden</text>',
+            '<text x="20" y="28" fill-opacity="0" font-size="16">Hidden</text>',
+            '<text x="20" y="28" fill="#111" font-size="16"><tspan visibility="hidden">Hidden</tspan></text>',
+        )
+        for hidden in hidden_cases:
+            with self.subTest(hidden=hidden):
+                svg = CLEAN.replace("</body>", f'<svg width="360" height="220" viewBox="0 0 360 220"><rect x="20" y="40" width="40" height="150" fill="#0f5f59"/>{hidden}</svg></body>')
+                self.assertIn("unlabelled marks", {f["rule"] for f in inspect(svg)[1] if f["level"] == "LOOK"})
+        # Canvas marks outside the top-left 64x64 corner must still be detected; an empty canvas must not.
+        canvas_far = CLEAN.replace("</body>", '<canvas id="c" width="300" height="220"></canvas><script>c.getContext("2d").fillRect(100,30,80,150)</script></body>')
+        self.assertIn("unlabelled marks", {f["rule"] for f in inspect(canvas_far)[1] if f["level"] == "LOOK"})
+        canvas_empty = CLEAN.replace("</body>", '<canvas id="c" width="300" height="220"></canvas></body>')
+        self.assertNotIn("unlabelled marks", {f["rule"] for f in inspect(canvas_empty)[1]})
 
     def test_a_phone_picture_that_pushes_the_main_task_below_the_fold_is_reported(self) -> None:
         style = """body{margin:0;font:16px/1.5 sans-serif;color:#111;background:#fff}
