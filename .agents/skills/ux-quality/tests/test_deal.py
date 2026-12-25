@@ -62,12 +62,34 @@ class DealTests(unittest.TestCase):
         for feel in deal.FEEL.values():
             for knob, values in feel.items():
                 self.assertLessEqual(set(values), set(choices[knob]))
-        for values, table in ((deal.VOICES, theme.VOICES), (deal.SHAPES, theme.SHAPES),
+        for values, table in ((deal.VOICES, set(theme.VOICES) - {"system"}), (deal.SHAPES, theme.SHAPES),
                               (deal.DEPTHS, theme.DEPTH), (deal.MOTIONS, theme.MOTION)):
             self.assertEqual(set(values), set(table))
+        self.assertNotIn("system", deal.VOICES, "the generic house typeface is not dealt as a product direction")
         used = {name for names in deal.COMPOSITIONS.values() for name in names}
         self.assertEqual(used, {path.stem for path in (SKILL / "compositions").glob("*.html")})
         self.assertEqual(used, set(deal.READS))
+
+    def test_distinct_products_get_distinct_dealt_voices_and_palettes(self) -> None:
+        briefs = (
+            ("Seed Library", "site",
+             "seed packet, wooden drawer, germination tray, soil block, trowel, label stake, watering can, drying rack, ledger card, paper envelope, sprout, root ball",
+             "kraft #b58b5a, leaf #3f7a35, ochre #c8912c, ink #1e2a24, clay #9a4f34"),
+            ("Beekeeping", "app",
+             "smoker, hive frame, queen cage, wax foundation, hood veil, honey supers, propolis, bee brush, pollen basket, hive tool, landing board, swarm cluster",
+             "honey #d99a1e, wax #e8c56a, propolis #7a4a1f, leaf #4f7d38, smoke #6f7a80"),
+            ("Vet Ward Board", "tool",
+             "cage tag, IV line, surgery board, round chart, syringe, monitoring clip, treatment tray, scanner, ward door, clipboard, colored collar, recovery pen",
+             "scrub #2f7d7a, alert #c94a38, iodine #9c5a20, glove #2f6fb0, slate #3d4a55"),
+        )
+        deals = [deal.deal(name, kind, deal.items(things), deal.parse_colours(colours)) for name, kind, things, colours in briefs]
+        first = [directions[0] for directions in deals]
+        self.assertGreater(len({d["voice"] for d in first}), 1, "deals must not converge on one typeface")
+        self.assertEqual(len({d["colour"] for d in first}), 3, "deals must not converge on one accent palette")
+        self.assertEqual(len({d["stage"] for d in first}), 3, "deals must not converge on one colour strategy")
+        self.assertEqual(len({d["composition"] for d in first}), 3, "deals must not converge on one layout")
+        self.assertGreaterEqual(len({d["voice"] for directions in deals for d in directions}), 5)
+        self.assertFalse({d["voice"] for directions in deals for d in directions} & {"system"})
 
     def test_compositions_use_only_known_variables(self) -> None:
         defined = set(re.findall(r"(--[a-z0-9-]+):", theme.css(theme.build("#0f766e"))))

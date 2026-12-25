@@ -45,7 +45,10 @@ evidence and friction findings are recorded as issues (e.g.,
 [`#9`](https://github.com/TomSzenessy/AI_TEMPLATE/issues/9)), not on this page.
 
 A host-side failure, such as an expired login, is recorded as an error rather
-than as a wrong answer. Evals and trials start agents through one launcher
+than as a wrong answer. When comparing visual builds, freeze the clock for both
+sides (for example `look.mjs --clock 2026-01-02T03:04:05Z`) and run more than one
+build per brief and version, so the time of day and single-build variance cannot
+decide the comparison. Evals and trials start agents through one launcher
 (`run_headless` in `tools/kit/evals.py`): it drops the launching session's host
 variables, so a benchmark started from inside an agent session uses the CLI's
 own login, as a truly fresh agent would, and it ignores `SIGTERM` while the

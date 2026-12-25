@@ -36,9 +36,9 @@ FEEL = {  # knobs that suit each kind; theme.py owns what they mean
     "app": {"scale": ("calm", "strong", "dramatic"), "density": ("regular", "regular", "airy"),
             "ground": ("neutral", "tinted", "drenched")},
     "tool": {"scale": ("calm", "strong", "strong"), "density": ("compact", "regular", "regular"),
-             "ground": ("neutral", "tinted", "neutral")},
+             "ground": ("neutral", "tinted", "drenched")},
 }
-VOICES = ("grotesque", "humanist", "geometric", "editorial", "bookish", "slab", "condensed", "rounded", "system")
+VOICES = ("grotesque", "humanist", "geometric", "editorial", "bookish", "slab", "condensed", "rounded")
 SHAPES, DEPTHS, MOTIONS = ("sharp", "soft", "round"), ("flat", "soft", "lifted"), ("crisp", "smooth", "springy")
 STAGES = {  # where the colour lives in the first view; without this every page ends up on one dark band
     "night": 'the first view is one deep field: class="band", one bright pop on it',

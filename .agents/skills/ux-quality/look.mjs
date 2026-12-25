@@ -2,7 +2,7 @@
 /* Render a page, use it, measure it, and photograph it.
  *
  *   npx -y -p playwright@1.63.0 node .agents/skills/ux-quality/look.mjs <file.html | http://localhost:PORT/path>
- *       [--out .agent/look] [--state storage.json] [--click] [--no-shots]
+ *       [--out .agent/look] [--state storage.json] [--clock 2026-01-02T03:04:05Z] [--click] [--no-shots]
  *
  * FAIL lines are defects: fix all of them (exit code 1). LOOK lines are taste signals: each needs a
  * fix or a reason. Buttons are clicked to find dead ones only on local files, or with --click,
@@ -66,6 +66,28 @@ function inspect(phone) {
   for (const img of document.images) {
     if (!img.hasAttribute('alt')) add('FAIL', 'image without alt', img, 'describe it, or alt="" when decorative');
     if (shown(img) && img.complete && !img.naturalWidth) add('FAIL', 'broken image', img, img.src.slice(0, 80));
+  }
+  // A drawing people must read: its bars, ticks and colours need words where they are, not wallpaper.
+  const ink = el => {
+    if (el.matches('svg')) return el.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon, use').length;
+    try {
+      const data = el.getContext('2d').getImageData(0, 0, Math.max(1, Math.min(el.width, 64)), Math.max(1, Math.min(el.height, 64))).data;
+      for (let i = 3; i < data.length; i += 4) if (data[i]) return 1;
+      return 0;
+    } catch { return 1; }
+  };
+  const inked = el => [...el.querySelectorAll('text, tspan')].filter(t => t.textContent.trim() && t.getBoundingClientRect().width > 1 && t.getBoundingClientRect().height > 1).length;
+  const overlap = (a, b) => {
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return w > 1 && h > 1 && w * h > Math.min(a.width * a.height, b.width * b.height) * .12;
+  };
+  for (const pic of document.querySelectorAll('svg, canvas')) {
+    if (!shown(pic) || pic.closest('[aria-hidden="true"], [role="presentation"], button, a, label')) continue;
+    const box = pic.getBoundingClientRect();
+    if (box.width * box.height < innerWidth * innerHeight * .04 || !ink(pic) || (pic.matches('svg') && inked(pic))) continue;
+    const labels = [...document.body.querySelectorAll('*')].filter(el => el !== pic && !pic.contains(el) && !el.contains(pic)
+      && el.children.length === 0 && el.textContent.trim() && shown(el) && overlap(box, el.getBoundingClientRect()));
+    if (!labels.length) add('LOOK', 'unlabelled marks', pic, 'the drawing has marks but no visible label: say what each bar, tick or colour means where it is, or hide it as decoration');
   }
   const labelled = el => (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title || el.labels?.length || el.textContent.trim() || el.querySelector?.('img[alt]:not([alt=""]), svg title, [aria-label]') || (/submit|reset|button/.test(el.type) && el.value));
   const controls = html.filter(el => el.matches('a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [tabindex="0"]'));
@@ -213,6 +235,8 @@ function inspect(phone) {
   if (!drawn && words.split(/\s+/).length > 60) add('LOOK', 'nothing to look at', null, 'no drawing, chart or picture of any size: what could be seen instead of read?');
   // A first view where nothing dominates reads as a template, however tidy it is.
   const share = Math.max(stages.filter(el => !stages.some(o => o !== el && o.contains(el))).reduce((sum, el) => sum + inView(el), 0), ...all.filter(el => el.matches('svg, canvas, img, video, picture') || /url\(/.test(style(el).backgroundImage)).map(inView));
+  const tasks = controls.filter(el => el.matches('button, input:not([type=hidden]), select, textarea') && !el.matches('.skip') && !el.closest('nav'));
+  if (phone && share > .5 && tasks.length && !tasks.some(fold)) add('LOOK', 'task below the fold', null, `the picture covers ${Math.round(share * 100)}% of the phone's first view and the first task control is below it: keep the picture to half and leave the reason, main action and start of what comes next in view`);
   if (!phone && share < .2 && biggest < 72) add('LOOK', 'timid first view', null, `the largest picture covers ${Math.round(share * 100)}% of it and the largest type is ${Math.round(biggest)}px: give the signature at least a third, or let the type be the picture`);
   const first = plain.filter(t => t.seen[0]?.top < innerHeight && t.seen[0].top >= 0).reduce((n, t) => n + t.data.split(/\s+/).length, 0);
   if (first > (phone ? 90 : 170)) add('LOOK', 'crowded first view', null, `${first} words before scrolling`);
@@ -260,7 +284,9 @@ async function contrast({ image, samples }) {
 async function run() {
   const args = process.argv.slice(2), option = flag => { const i = args.indexOf(flag); return i < 0 ? null : args.splice(i, 2)[1]; }, has = flag => { const i = args.indexOf(flag); return i >= 0 && !!args.splice(i, 1); };
   const out = option('--out') || '.agent/look', storageState = option('--state') || undefined, click = has('--click'), shots = !has('--no-shots'), target = args[0];
-  if (!target || args.length > 1) { console.error('usage: look.mjs <file.html | url> [--out dir] [--state storage.json] [--click] [--no-shots]'); return 2; }
+  const clock = option('--clock'), frozen = clock ? new Date(clock) : null;
+  if (clock && Number.isNaN(frozen.getTime())) { console.error('look: --clock needs an ISO date such as 2026-01-02T03:04:05Z'); return 2; }
+  if (!target || args.length > 1) { console.error('usage: look.mjs <file.html | url> [--out dir] [--state storage.json] [--clock ISO-date] [--click] [--no-shots]'); return 2; }
   const file = existsSync(target), url = file ? pathToFileURL(realpathSync(target)).href : target;
   mkdirSync(out, { recursive: true });
   const browser = await launch(loadPlaywright()), findings = [], pictures = {};
@@ -282,6 +308,7 @@ async function run() {
   };
   const open = async (size, colorScheme = 'light', reducedMotion = 'no-preference') => {
     const context = await browser.newContext({ viewport: size, colorScheme, reducedMotion, storageState, bypassCSP: true, hasTouch: size.width < 600, isMobile: size.width < 600 }), page = await context.newPage();
+    if (frozen) await page.clock.setFixedTime(frozen);
     await page.addInitScript(listen);
     page.on('dialog', d => d.dismiss().catch(() => {}));
     // Escape, else its first button: the page behind an opening dialog is inspected too.

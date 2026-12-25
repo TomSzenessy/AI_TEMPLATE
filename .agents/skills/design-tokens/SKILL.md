@@ -26,7 +26,7 @@ one.
 ```bash
 D=docs/design                 # original mode; reference mode uses reference/design
 T=.agents/skills/design-tokens
-python3 $T/theme.py new --out $D --accent "#0f766e" --ground tinted --voice grotesque --fonts   # or --house
+python3 $T/theme.py new --out $D --accent "#0f766e" --ground tinted --voice grotesque --fonts   # or explicit --house
 python3 $T/theme.py css $D/tokens.json       # after editing the JSON; --tailwind for @theme
 python3 $T/contrast.py $D/tokens.json        # the gate, exits 1 on a failure
 python3 .agents/skills/ux-quality/check_tells.py $D/tokens.json   # default AI fonts and colours (warns)
@@ -35,9 +35,10 @@ python3 .agents/skills/ux-quality/check_tells.py $D/tokens.json   # default AI f
 `theme.py` solves every text colour against every ground it can sit on, in both
 schemes, so start there instead of picking hex values by hand. Its choices are
 `--ground neutral|tinted|drenched`, `--pop` (a second hue; the darker of the two becomes the band), `--voice`, `--shape`, `--scale`,
-`--density`, `--depth` and `--motion` (`theme.py new -h`); `--fonts` self-hosts the
-voice's open fonts, pinned by hash. For a new product,
-`ux-quality`'s `deal.py` proposes three sets.
+`--density`, `--depth` and `--motion` (`theme.py new -h`); omitted knobs derive
+from the accent (and `pop`), so products do not share one house typeface or
+ground. `--fonts` self-hosts the voice's open fonts, pinned by hash. For a new
+product, `ux-quality`'s `deal.py` proposes three sets.
 
 ## The rules
 

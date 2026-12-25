@@ -163,7 +163,7 @@ make = "3.81"
 group = "verify"
 workflow = ".github/workflows/ci.yml"
 job = "verify"
-digest = "sha256:4b7165ff6481aa5e39f6df66e1119b3e30b435f38f40bb846d6192c308db677a"
+digest = "sha256:662b3af3fdfc74b88554c1d907e637f1136bcd8e44358b0091092eba79a53e4d"
 tools = ["python3", "make"]
 commands = [["make", "verify"]]
 
@@ -287,9 +287,9 @@ package = "Jakeschincariol/replica-skill@design-tokens"
 pack = "product"
 source = "https://github.com/Jakeschincariol/replica-skill"
 revision = "77c9436fb3d18c3d58169efb8caf4fe906b0dc51"
-content_digest = "sha256:f856f42a230c04e650c35de552976bcb229311e05057b6918a31c9d82012d63d"
-purpose = "Adapted from upstream replica-design: measure a reference interface into design tokens and component specs, gated by the WCAG contrast checker (contrast.py, tokens.json); original-product mode builds tokens from the confirmed design brief without a reference; template defaults reworked to the owner's Apple/Google borderless palette (light and dark, surface tiers, chart set); local additions: theme.py (contrast-solved light and dark token generator), fonts.py (opt-in download of hash-pinned OFL fonts) and components.css (control states)"
-reviewed_on = "2026-12-22"
+content_digest = "sha256:715ac886d978071e9062046b29ccd11476345bd4e2f79e8a412c8eabde6ece19"
+purpose = "Adapted from upstream replica-design: measure a reference interface into design tokens and component specs, gated by the WCAG contrast checker (contrast.py, tokens.json); original-product mode builds tokens from the confirmed design brief without a reference; template defaults reworked to the owner's Apple/Google borderless palette (light and dark, surface tiers, chart set); local additions: theme.py (contrast-solved light and dark token generator that derives product-specific defaults from the accent), fonts.py (opt-in download of hash-pinned OFL fonts) and components.css (control states)"
+reviewed_on = "2026-12-25"
 permissions = "project-local"
 rollback = "remove the .agents/skills/design-tokens directory and its [[skills]] entry"
 

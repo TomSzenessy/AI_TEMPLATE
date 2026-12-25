@@ -110,7 +110,20 @@ class Theme(unittest.TestCase):
             tokens = theme.build("#0f766e", voice=voice)
             lead = {stack.split(",")[0].strip("' ") for key, stack in tokens["font"].items() if key != "mono"}
             self.assertEqual(set(fonts.chosen(tokens)), lead, voice)
-        self.assertEqual(fonts.chosen(theme.build("#0f766e")), [])
+        self.assertEqual(fonts.chosen(theme.build("#0f766e", voice="system")), [])
+
+    def test_omitted_choices_vary_by_accent_instead_of_a_shared_house_default(self):
+        accents = ("#0f766e", "#b5532c", "#1f4fa3", "#2f8f6b", "#ff7a1a", "#5b8fd6", "#8a4b1f", "#6f7c85")
+        built = [theme.build(accent) for accent in accents]
+        voices = {tokens["_choices"]["voice"] for tokens in built}
+        grounds = {tokens["_choices"]["ground"] for tokens in built}
+        self.assertNotIn("system", voices, "a product with an accent must not silently fall back to the house typeface")
+        self.assertGreater(len(voices), 2)
+        self.assertEqual(grounds, set(theme.GROUNDS))
+        for accent, tokens in zip(accents, built):
+            self.assertEqual(tokens["_choices"]["voice"], theme.derived(accent)["voice"])
+            self.assertEqual(tokens["_choices"]["ground"], theme.derived(accent)["ground"])
+            self.assertEqual(theme.failures(tokens), [])
 
     def test_fonts_are_written_only_when_the_hash_matches(self):
         tokens = theme.build("#0f766e", voice="geometric")

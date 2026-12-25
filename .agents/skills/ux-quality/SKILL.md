@@ -46,8 +46,9 @@ python3 .agents/skills/ux-quality/deal.py --name "..." --kind site|app|tool --th
 
 Whites, blacks and greys do not count as colours. It deals three directions (thing, composition, type, stage, colour)
 and prints the commands to start each. Finish each sentence, pick with its
-four questions. For the owner, render two or three as mockups; working alone,
-choose one and say why in `docs/design.md`.
+four questions. Keep the dealt voice, stage and accent; never swap them for
+the house default. For the owner, render two or three as mockups; working
+alone, choose one and say why in `docs/design.md`.
 
 ## 3. Start: tokens, components, composition
 
@@ -58,7 +59,7 @@ content. Use the
 composition's structure, not its look. In React, Tailwind or native, port
 them: `theme.py css <tokens.json> --tailwind` writes an `@theme` block; use the
 stack's accessible primitives (Radix or shadcn/ui; SwiftUI; Compose) and its
-one icon set. Utility with no brand: `theme.py new --house`.
+one icon set. Only an unbranded internal utility takes `theme.py new --house`.
 
 ## 4. Build in this order
 
@@ -86,7 +87,8 @@ npx -y -p playwright@1.63.0 node .agents/skills/ux-quality/look.mjs <file.html o
 ```
 
 It renders phone and desktop in light and dark, tabs, hovers and clicks, and
-measures. **Fix every FAIL.** Each LOOK needs a fix or a reason. Then open
+measures. **Fix every FAIL.** Each LOOK needs a fix or a reason; unlabelled
+drawing marks and a phone picture that pushes the task below the fold count. Then open
 `sheet.png` and both `-full.png` images yourself; tools cannot see ugly. Also
 capture the worst failure, the empty state, and one motion mid-way.
 No browser? Ask the owner for screenshots; never claim a review you did not do.

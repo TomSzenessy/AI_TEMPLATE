@@ -15,6 +15,7 @@ Choosing the accent is your job; making it readable is this script's job.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -202,8 +203,28 @@ def type_scale(body, step, weight, tracking):
     return out
 
 
-def build(accent, ground="neutral", voice="system", shape="soft", scale="strong", density="regular",
-          depth="soft", motion="smooth", pop=None):
+def derived(accent, pop=None):
+    """Product-specific defaults when a caller gives only the accent (and maybe pop): no shared house typeface or ground."""
+    seed = hashlib.sha256(norm_hex(accent).encode() + (norm_hex(pop).encode() if pop else b"")).digest()
+    voices = [name for name in VOICES if name != "system"]
+
+    def pick(keys, offset):
+        keys = list(keys)
+        return keys[seed[offset] % len(keys)]
+
+    return {"ground": pick(GROUNDS, 0), "voice": voices[seed[1] % len(voices)], "shape": pick(SHAPES, 2),
+            "scale": pick(RATIOS, 3), "density": pick(DENSITY, 4), "depth": pick(DEPTH, 5), "motion": pick(MOTION, 6)}
+
+
+def build(accent, ground=None, voice=None, shape=None, scale=None, density=None, depth=None, motion=None, pop=None):
+    choices = derived(accent, pop)
+    ground = ground or choices["ground"]
+    voice = voice or choices["voice"]
+    shape = shape or choices["shape"]
+    scale = scale or choices["scale"]
+    density = density or choices["density"]
+    depth = depth or choices["depth"]
+    motion = motion or choices["motion"]
     display, sans, weight, tracking = VOICES[voice]
     body, control = DENSITY[density]
     small, medium, large = SHAPES[shape]
@@ -286,10 +307,10 @@ def main(argv=None):
     source.add_argument("--accent", help="hex colour taken from the product's own world")
     source.add_argument("--house", action="store_true", help="copy the template's Apple-neutral tokens")
     new.add_argument("--pop", help="second colour from the same world; the darker of the two makes the band, the lighter one pops on it")
-    for flag, table, default in (("ground", GROUNDS, "neutral"), ("voice", VOICES, "system"), ("shape", SHAPES, "soft"),
-                                 ("scale", RATIOS, "strong"), ("density", DENSITY, "regular"), ("depth", DEPTH, "soft"),
-                                 ("motion", MOTION, "smooth")):
-        new.add_argument("--" + flag, choices=sorted(table), default=default)
+    for flag, table in (("ground", GROUNDS), ("voice", VOICES), ("shape", SHAPES), ("scale", RATIOS),
+                        ("density", DENSITY), ("depth", DEPTH), ("motion", MOTION)):
+        new.add_argument("--" + flag, choices=sorted(table), default=None,
+                         help="omitted: derived from the accent and pop so products do not share one house default")
     new.add_argument("--force", action="store_true", help="replace an existing tokens.json")
     again = sub.add_parser("css", help="regenerate tokens.css beside a tokens.json")
     again.add_argument("tokens", type=Path)
